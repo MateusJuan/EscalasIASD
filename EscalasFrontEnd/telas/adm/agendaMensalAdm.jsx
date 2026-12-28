@@ -112,12 +112,16 @@ export default function AgendaMensalAdm({ navigation }) {
     const unicos = new Map();
     escalasDaIgreja.forEach((escala) => {
       const nome = textoMinisterio(escala.ministerio);
+      if (
+        user?.tipo !== "developer" &&
+        nome.toLocaleLowerCase("pt-BR") !== String(user?.ministerio || "").trim().toLocaleLowerCase("pt-BR")
+      ) return;
       if (nome && !unicos.has(nome.toLocaleLowerCase("pt-BR"))) {
         unicos.set(nome.toLocaleLowerCase("pt-BR"), nome);
       }
     });
     return [...unicos.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  }, [escalasDaIgreja]);
+  }, [escalasDaIgreja, user]);
 
   const mesesDisponiveis = useMemo(() => {
     const meses = new Map();
@@ -313,33 +317,44 @@ export default function AgendaMensalAdm({ navigation }) {
             <View style={styles.modalHeader}>
               <View>
                 <Text style={styles.modalTitulo}>Exportar escala</Text>
-                <Text style={styles.modalSubtitulo}>Escolha o ministério e o mês.</Text>
+                <Text style={styles.modalSubtitulo}>
+                  {user?.tipo === "developer" ? "Escolha o ministério e o mês." : "Escolha o mês da escala do seu ministério."}
+                </Text>
               </View>
               <TouchableOpacity style={styles.fecharModal} onPress={() => setModalPdf(false)}>
                 <MaterialIcons name="close" size={21} color={cores.Texto} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.rotulo}>Ministério</Text>
-            {ministerios.length === 0 ? (
-              <Text style={styles.semOpcoes}>Ainda não há ministérios com escalas cadastradas.</Text>
+            {user?.tipo === "developer" ? (
+              <>
+                <Text style={styles.rotulo}>Ministério</Text>
+                {ministerios.length === 0 ? (
+                  <Text style={styles.semOpcoes}>Ainda não há ministérios com escalas cadastradas.</Text>
+                ) : (
+                  <ScrollView style={styles.listaMinisterios} nestedScrollEnabled>
+                    <View style={styles.chipsMinisterios}>
+                      {ministerios.map((ministerio) => {
+                        const selecionado = pdfMinisterio === ministerio;
+                        return (
+                          <TouchableOpacity
+                            key={ministerio}
+                            style={[styles.chip, selecionado && styles.chipAtivo]}
+                            onPress={() => selecionarMinisterio(ministerio)}
+                          >
+                            <Text style={[styles.chipTexto, selecionado && styles.chipTextoAtivo]}>{ministerio}</Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </ScrollView>
+                )}
+              </>
             ) : (
-              <ScrollView style={styles.listaMinisterios} nestedScrollEnabled>
-                <View style={styles.chipsMinisterios}>
-                  {ministerios.map((ministerio) => {
-                    const selecionado = pdfMinisterio === ministerio;
-                    return (
-                      <TouchableOpacity
-                        key={ministerio}
-                        style={[styles.chip, selecionado && styles.chipAtivo]}
-                        onPress={() => selecionarMinisterio(ministerio)}
-                      >
-                        <Text style={[styles.chipTexto, selecionado && styles.chipTextoAtivo]}>{ministerio}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </ScrollView>
+              <View style={styles.resumoPdf}>
+                <MaterialIcons name="groups" size={19} color={cores.BotaoPadrao} />
+                <Text style={styles.resumoPdfTexto}>{user?.ministerio || "Ministério não informado"}</Text>
+              </View>
             )}
 
             <Text style={[styles.rotulo, { marginTop: 17 }]}>Mês</Text>

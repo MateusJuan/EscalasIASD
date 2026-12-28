@@ -16,6 +16,14 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos, useTema } from "../estilos/cores";
 
+function normalizarTexto(valor) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
+}
+
 export default function InicioAdm({ navigation, route }) {
   const cores = useCores();
   const { escuro } = useTema();
@@ -142,7 +150,10 @@ export default function InicioAdm({ navigation, route }) {
   // === Carregar ministérios enquanto digita ===
   useEffect(() => {
     async function carregarMinisterios() {
-      if (!buscaMinisterio) return;
+      if (user?.tipo !== "developer" || !buscaMinisterio) {
+        setMinisterios([]);
+        return;
+      }
       try {
         const res = await fetch(`https://agendas-escalas-iasd-backend.onrender.com/api/ministerios?search=${buscaMinisterio}`);
         if (!res.ok) return;
@@ -153,22 +164,30 @@ export default function InicioAdm({ navigation, route }) {
       }
     }
     carregarMinisterios();
-  }, [buscaMinisterio]);
+  }, [buscaMinisterio, user?.tipo]);
 
   // === Funções para criar escala ===
   async function adicionarEscala() {
-    if (!novaData || !usuarioSelecionado || (!novoMinisterio && !ministerioSelecionado)) {
-      Alert.alert("Erro", "Preencha todos os campos e selecione um usuário.");
+    const ehDeveloper = user?.tipo === "developer";
+    const ministerioFinal = ehDeveloper
+      ? (ministerioSelecionado?.ministerio || novoMinisterio).trim()
+      : String(user?.ministerio || "").trim();
+
+    if (!novaData || !usuarioSelecionado || !ministerioFinal) {
+      Alert.alert("Não foi possível criar a escala", "Confira a data, o usuário e o ministério definido no seu perfil.");
       return;
     }
 
-    const ministerioFinal = ministerioSelecionado ? ministerioSelecionado.ministerio : novoMinisterio;
     const dataFormatada = novaData.includes("/") ? novaData.split("/").reverse().join("-") : novaData;
 
     try {
+      const token = await AsyncStorage.getItem("token");
       const res = await fetch("https://agendas-escalas-iasd-backend.onrender.com/api/escalas", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: token ? `Bearer ${token}` : "",
+        },
         body: JSON.stringify({
           data: dataFormatada,
           ministerio: ministerioFinal,
@@ -507,23 +526,36 @@ export default function InicioAdm({ navigation, route }) {
             <TextInput value={buscaUsuario} onChangeText={(text)=>{setBuscaUsuario(text); setUsuarioSelecionado(null);}} placeholder="Digite o nome" placeholderTextColor={cores.InputPlaceholder} style={styles.modalInput}/>
             {buscaUsuario.length>0 && !usuarioSelecionado && (
               <ScrollView style={{ maxHeight: 100, marginBottom:10, borderWidth:1, borderColor: cores.InputBorda, borderRadius:5, backgroundColor: cores.FundoInput }}>
-                {usuarios.filter(u=>u.nome.toLowerCase().includes(buscaUsuario.toLowerCase())).map(u=>(
+                {usuarios.filter(u =>
+                  normalizarTexto(u.nome).includes(normalizarTexto(buscaUsuario)) &&
+                  (user?.tipo === "developer" || normalizarTexto(u.ministerio) === normalizarTexto(user?.ministerio)) &&
+                  (user?.tipo === "developer" || !user?.igreja_id || !u.igreja_id || String(user.igreja_id) === String(u.igreja_id))
+                ).map(u=>(
                   <TouchableOpacity key={u.id} onPress={()=>{setUsuarioSelecionado(u); setBuscaUsuario(u.nome);}} style={{ paddingVertical:8, paddingHorizontal:10, borderBottomWidth:1, borderBottomColor: cores.ListasBordas }}>
                     <Text style={{ color: cores.Texto }}>{u.nome}</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
             )}
-            <Text style={{ color: cores.Texto }}>Ministério:</Text>
-            <TextInput value={buscaMinisterio} onChangeText={(text)=>{setBuscaMinisterio(text); setMinisterioSelecionado(null); setNovoMinisterio(text);}} placeholder="Digite ou selecione" placeholderTextColor={cores.InputPlaceholder} style={styles.modalInput}/>
-            {buscaMinisterio.length>0 && !ministerioSelecionado && (
-              <ScrollView style={{ maxHeight:100, marginBottom:10, borderWidth:1, borderColor: cores.InputBorda, borderRadius:5, backgroundColor: cores.FundoInput }}>
-                {ministerios.map(m=>(
-                  <TouchableOpacity key={m.id} onPress={()=>{setMinisterioSelecionado(m); setBuscaMinisterio(m.ministerio); setNovoMinisterio(m.ministerio);}} style={{ paddingVertical:8, paddingHorizontal:10, borderBottomWidth:1, borderBottomColor: cores.ListasBordas }}>
-                    <Text style={{ color: cores.Texto }}>{m.ministerio}</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+            {user?.tipo === "developer" ? (
+              <>
+                <Text style={{ color: cores.Texto }}>Ministério:</Text>
+                <TextInput value={buscaMinisterio} onChangeText={(text)=>{setBuscaMinisterio(text); setMinisterioSelecionado(null); setNovoMinisterio(text);}} placeholder="Digite ou selecione" placeholderTextColor={cores.InputPlaceholder} style={styles.modalInput}/>
+                {buscaMinisterio.length>0 && !ministerioSelecionado && (
+                  <ScrollView style={{ maxHeight:100, marginBottom:10, borderWidth:1, borderColor: cores.InputBorda, borderRadius:5, backgroundColor: cores.FundoInput }}>
+                    {ministerios.map(m=>(
+                      <TouchableOpacity key={m.id} onPress={()=>{setMinisterioSelecionado(m); setBuscaMinisterio(m.ministerio); setNovoMinisterio(m.ministerio);}} style={{ paddingVertical:8, paddingHorizontal:10, borderBottomWidth:1, borderBottomColor: cores.ListasBordas }}>
+                        <Text style={{ color: cores.Texto }}>{m.ministerio}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                )}
+              </>
+            ) : (
+              <View style={{ marginTop: 4, marginBottom: 12, padding: 12, borderWidth: 1, borderColor: cores.InputBorda, borderRadius: 10, backgroundColor: cores.FundoInput }}>
+                <Text style={{ color: cores.TextoSecundario, fontSize: 12 }}>MINISTÉRIO DO SEU PERFIL</Text>
+                <Text style={{ color: cores.Titulo, fontWeight: "700", marginTop: 3 }}>{user?.ministerio || "Ministério não informado"}</Text>
+              </View>
             )}
             <View style={{ flexDirection:"row", justifyContent:"space-between", marginTop:15 }}>
               <TouchableOpacity
