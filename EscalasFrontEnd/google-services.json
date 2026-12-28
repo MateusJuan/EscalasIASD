@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "57916694234",
+    "project_id": "escalas-4cf8b",
+    "storage_bucket": "escalas-4cf8b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:57916694234:android:17f335e5f4ecf0c06a4fe3",
+        "android_client_info": {
+          "package_name": "com.matewx_j.EscalasFrontEnd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC51dX2djLZoDeR2nyNC9GAIRAdkTU0tvE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

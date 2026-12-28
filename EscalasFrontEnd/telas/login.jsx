@@ -50,12 +50,11 @@ export default function Login({ navigation }) {
 
     try {
       // ✅ Lê o token salvo pelo App.js no AsyncStorage
-      let expo_push_token = null;
+      let fcm_token = null;
       try {
-        expo_push_token = await AsyncStorage.getItem("expo_push_token");
-        console.log("Token push recuperado:", expo_push_token);
+        fcm_token = await AsyncStorage.getItem("fcm_token");
       } catch (e) {
-        console.warn("Não foi possível obter o push token:", e.message);
+        console.warn("Não foi possível obter o token FCM:", e.message);
       }
 
       const response = await axios.post(
@@ -63,7 +62,7 @@ export default function Login({ navigation }) {
         {
           email,
           senha,
-          expo_push_token, // null se não disponível, backend já trata isso
+          fcm_token,
         }
       );
 
@@ -71,6 +70,14 @@ export default function Login({ navigation }) {
 
       await AsyncStorage.setItem("usuarioLogado", JSON.stringify(usuario));
       await AsyncStorage.setItem("token", token);
+
+      // Fecha a corrida em que a pessoa entra antes de terminar o registro do FCM.
+      if (!fcm_token) {
+        const { registrarPush } = require("./utils/notificacoes");
+        registrarPush().catch((erro) => {
+          console.warn("Não foi possível registrar notificações neste momento:", erro.message);
+        });
+      }
 
       setUsuarioNome(usuario.nome);
       setModalSucesso(true);

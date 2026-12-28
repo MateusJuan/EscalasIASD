@@ -28,6 +28,8 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+*service-account*.json
+*-firebase-adminsdk-*.json
 
 # local env files
 .env*.local
