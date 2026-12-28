@@ -11,6 +11,7 @@ import {
 import { MaterialIcons } from "@expo/vector-icons";
 import UsuarioInferior from "../barras/usuarioinferior";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos } from "../estilos/cores";
 
 // Função para criar datas de forma segura
@@ -44,6 +45,10 @@ export default function InicioUsuario({ navigation, route }) {
   const [user, setUser] = useState(route.params?.user || null);
   const [escalas, setEscalas] = useState(null);
   const [search, setSearch] = useState("");
+  const [versaoTempoReal, setVersaoTempoReal] = useState(0);
+  useRealtimeEvents({
+    onEscalasAlteradas: () => setVersaoTempoReal((valor) => valor + 1),
+  });
 
   // Modais de erro/sucesso
   const [modalErro, setModalErro] = useState(false);
@@ -105,7 +110,7 @@ export default function InicioUsuario({ navigation, route }) {
     }
 
     carregarEscalas();
-  }, []);
+  }, [versaoTempoReal]);
 
   if (!user || !user.id) {
     return (
@@ -133,7 +138,7 @@ export default function InicioUsuario({ navigation, route }) {
 
   const escalasUsuarioMes = escalas.filter(
     (e) =>
-      e.pessoa_id === user.id &&
+      String(e.pessoa_id) === String(user.id) &&
       e.data &&
       e.data.getMonth() === mesAtual &&
       e.data.getFullYear() === anoAtual
@@ -148,7 +153,7 @@ export default function InicioUsuario({ navigation, route }) {
   const proxima = futuras[0] || null; // se não houver nenhuma futura, proxima será null
 
   const escalasFiltradas = escalasUsuarioMes.filter((e) =>
-    e.ministerio.toLowerCase().includes(search.toLowerCase())
+    String(e.ministerio || "").toLowerCase().includes(search.toLowerCase())
   );
 
  // Depois dessa parte que já existe:
@@ -160,14 +165,14 @@ export default function InicioUsuario({ navigation, route }) {
 
   const escalasUsuarioProximoMes = escalas.filter(
     (e) =>
-      e.pessoa_id === user.id &&
+      String(e.pessoa_id) === String(user.id) &&
       e.data &&
       e.data.getMonth() === proximoMes &&
       e.data.getFullYear() === anoProximoMes
   );
 
   const escalasUsuarioProximoMesFiltradas = escalasUsuarioProximoMes.filter((e) =>
-    e.ministerio.toLowerCase().includes(search.toLowerCase())
+    String(e.ministerio || "").toLowerCase().includes(search.toLowerCase())
   );
 
   escalasUsuarioProximoMesFiltradas.sort((a, b) => a.data.getDate() - b.data.getDate());
@@ -198,7 +203,9 @@ export default function InicioUsuario({ navigation, route }) {
       </View>
 
       {/* PRÓXIMA ESCALA */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 105 }}>
       <View style={styles.cardContainer}>
+        <Text style={styles.escalaTexto}>Próxima escala</Text>
         <View style={styles.card}>
           <View style={styles.cardItem}>
             <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao}/>
@@ -231,7 +238,7 @@ export default function InicioUsuario({ navigation, route }) {
       </View>
 
       {/* MINHA ESCALA MENSAL */}
-      <Text style={styles.escalaTexto}>Minha Escala Mensal:</Text>
+      <Text style={styles.escalaTexto}>Minha escala neste mês</Text>
       <View style={styles.tabela}>
         <View style={styles.tabelaLinhaHeader}>
             <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
@@ -239,7 +246,7 @@ export default function InicioUsuario({ navigation, route }) {
             <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
             <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
         </View>
-        <ScrollView style={{ maxHeight: 200 }}>
+        <View>
           {escalasFiltradas.length === 0 && (
             <Text style={{ padding: 8, textAlign: "center", color: cores.TextoSecundario }}>
               Nenhuma escala encontrada.
@@ -262,10 +269,10 @@ export default function InicioUsuario({ navigation, route }) {
               </View>
             );
           })}
-        </ScrollView>
+        </View>
       </View>
       {/* MINHA ESCALA DO PRÓXIMO MÊS */}
-      <Text style={styles.escalaTexto}>Minha Escala do Próximo Mês:</Text>
+      <Text style={styles.escalaTexto}>Minha escala no próximo mês</Text>
       <View style={styles.tabela}>
         <View style={styles.tabelaLinhaHeader}>
           <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
@@ -273,7 +280,7 @@ export default function InicioUsuario({ navigation, route }) {
           <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
           <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
         </View>
-        <ScrollView style={{ maxHeight: 200 }}>
+        <View>
           {escalasUsuarioProximoMesFiltradas.length === 0 && (
             <Text style={{ padding: 8, textAlign: "center", color: cores.TextoSecundario }}>
               Nenhuma escala encontrada.
@@ -300,8 +307,9 @@ export default function InicioUsuario({ navigation, route }) {
               </View>
             );
           })}
-        </ScrollView>
+        </View>
       </View>
+      </ScrollView>
       {/* RODAPÉ */}
       <UsuarioInferior navigation={navigation} />
 
@@ -337,9 +345,9 @@ function estilosInicio(cores) {
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 10,
-    height: 100,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    height: 92,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   logo: {
     width: 50,
@@ -348,13 +356,15 @@ function estilosInicio(cores) {
   },
   searchContainer: {
     flexDirection: "row",
-    backgroundColor: cores.FundoDeTela,
+    backgroundColor: cores.FundoCard,
     alignItems: "center",
-    borderRadius: 20,
+    borderRadius: 15,
     paddingHorizontal: 10,
     flex: 1,
     marginHorizontal: 10,
-    height: 35,
+    height: 42,
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
   },
   searchIcon: {
     marginRight: 5
@@ -366,23 +376,26 @@ function estilosInicio(cores) {
     color: cores.InputTexto,
   },
   cardContainer: {
-    paddingHorizontal: 20,
-    marginTop: 20
+    paddingHorizontal: 16,
+    marginTop: 17,
   },
   card: {
     backgroundColor: cores.Barras,
-    borderRadius: 20,
-    paddingVertical: 15,
-    paddingHorizontal: 25,
+    borderRadius: 18,
+    paddingVertical: 17,
+    paddingHorizontal: 10,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    borderWidth: 2,
-    borderColor: cores.Barras,
+    marginTop: 10,
+    elevation: 3,
   },
   cardItem: {
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    flex: 1,
+    minWidth: "30%",
+    paddingHorizontal: 3,
   },
   cardItemText: {
     marginTop: 5,
@@ -390,36 +403,44 @@ function estilosInicio(cores) {
   },
   cardTitle: {
     color: cores.IconesPadrao,
-    fontSize: 10
+    fontSize: 10,
+    letterSpacing: 0.2,
   },
   cardDate: {
     color: cores.IconesPadrao,
     fontSize: 13,
-    fontWeight: "bold"
+    fontWeight: "700",
+    textAlign: "center",
   },
   escalaTexto: {
-    marginTop: 20,
-    marginLeft: 15,
-    fontSize: 14,
-    fontWeight: "500",
+    marginTop: 22,
+    marginBottom: 2,
+    marginLeft: 17,
+    fontSize: 16,
+    fontWeight: "700",
     color: cores.Texto,
   },
   tabela: {
-    marginTop: 10,
-    marginHorizontal: 10,
-    borderRadius: 8,
+    marginTop: 9,
+    marginHorizontal: 14,
+    marginBottom: 2,
+    borderRadius: 14,
     overflow: "hidden",
     backgroundColor: cores.FundoTabela,
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
   },
   tabelaLinhaHeader: {
     flexDirection: "row",
     backgroundColor: cores.Barras,
-    padding: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 5,
   },
   tabelaLinha: {
     flexDirection: "row",
     backgroundColor: cores.FundoTabela,
-    padding: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 5,
     borderBottomWidth: 1,
     borderBottomColor: cores.ListasBordas,
   },
@@ -428,12 +449,14 @@ function estilosInicio(cores) {
     fontWeight: "bold",
     color: cores.IconesPadrao,
     textAlign: "center",
-    fontSize: 12,
+    fontSize: 10,
+    letterSpacing: 0.15,
   },
   tabelaTexto: {
     flex: 1,
     textAlign: "center",
     fontSize: 12,
+    paddingHorizontal: 2,
     color: cores.Titulo,
   },
   modalBackground: {

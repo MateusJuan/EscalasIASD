@@ -2,12 +2,12 @@
   "expo": {
     "name": "Sistema de Escalas",
     "slug": "EscalasFrontEnd",
-    "version": "2.0.0",
+    "version": "2.0.2",
     "icon": "./img/icone.png",
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.matewx_j.EscalasFrontEnd",
-      "versionCode": 3,
+      "versionCode": 5,
       "userInterfaceStyle": "automatic"
     },
     "extra": {
@@ -28,7 +28,8 @@
     "plugins": [
       "expo-font",
       "@react-native-community/datetimepicker",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sharing"
     ]
   }
 }

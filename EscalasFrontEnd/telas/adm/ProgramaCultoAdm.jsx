@@ -16,6 +16,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AdmInferior from "../barras/adminferior";
+import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos, useTema } from "../estilos/cores";
 
 const API_URL = "https://agendas-escalas-iasd-backend.onrender.com/api";
@@ -42,6 +43,10 @@ export default function ProgramaCultoAdm({ navigation, route }) {
   const [novoData, setNovoData] = useState(new Date());
   const [novoTipo, setNovoTipo] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [versaoTempoReal, setVersaoTempoReal] = useState(0);
+  useRealtimeEvents({
+    onProgramasAlterados: () => setVersaoTempoReal((valor) => valor + 1),
+  });
 
   async function getToken() {
     return await AsyncStorage.getItem("token");
@@ -78,7 +83,8 @@ export default function ProgramaCultoAdm({ navigation, route }) {
 
   useEffect(() => {
     carregarProgramas();
-  }, []);
+    if (modalVisible && programa?.id) abrirPrograma(programa.id);
+  }, [versaoTempoReal]);
 
   const partes = Array.isArray(programa?.programa_partes)
     ? programa.programa_partes

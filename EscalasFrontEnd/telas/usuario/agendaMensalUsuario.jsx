@@ -8,6 +8,7 @@ import {
 import { useEffect as useEf, useState } from "react";
 import { MaterialIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useRealtimeEvents } from "../utils/realtime";
 import UsuarioInferior from "../barras/usuarioinferior";
 import { useCores, useEstilos } from "../estilos/cores";
 
@@ -16,6 +17,10 @@ export default function AgendaMensalUsuario({ navigation }) {
   const styles = useEstilos(estilosAgenda);
   const [escalas, setEscalas] = useState(null);
   const [user, setUser] = useState(null); // ✅ Estado do usuário logado
+  const [versaoTempoReal, setVersaoTempoReal] = useState(0);
+  useRealtimeEvents({
+    onEscalasAlteradas: () => setVersaoTempoReal((valor) => valor + 1),
+  });
 
   // carregar escalas do backend
   useEf(() => {
@@ -56,7 +61,7 @@ export default function AgendaMensalUsuario({ navigation }) {
       }
     }
     carregarEscalas();
-  }, []);
+  }, [versaoTempoReal]);
 
   if (escalas === null) {
     return (

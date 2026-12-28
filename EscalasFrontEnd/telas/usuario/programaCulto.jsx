@@ -1,181 +1,108 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
-  View,
-  Text,
-  ScrollView,
   ActivityIndicator,
-  Modal,
   Image,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
-import UsuarioInferior from "../barras/usuarioinferior";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import UsuarioInferior from "../barras/usuarioinferior";
+import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos } from "../estilos/cores";
 
-// Função segura de data (mesma da tela início)
-function parseDataSeguro(dataStr) {
-  if (!dataStr) return null;
+const API_URL = "https://agendas-escalas-iasd-backend.onrender.com/api";
 
-  const parts = dataStr.includes("/") ? dataStr.split("/") : dataStr.split("-");
-  if (parts.length !== 3) return null;
+function formatarData(data) {
+  if (!data) return "";
+  const [ano, mes, dia] = String(data).slice(0, 10).split("-");
+  return ano && mes && dia ? `${dia}/${mes}/${ano}` : String(data);
+}
 
-  let dia, mes, ano;
-  if (dataStr.includes("/")) {
-    [dia, mes, ano] = parts.map(Number);
-  } else {
-    [ano, mes, dia] = parts.map(Number);
+async function lerResposta(res) {
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const erro = new Error(data.error || "Não foi possível carregar os dados.");
+    erro.status = res.status;
+    throw erro;
   }
-
-  const isoStr = `${ano.toString().padStart(4, "0")}-${mes
-    .toString()
-    .padStart(2, "0")}-${dia.toString().padStart(2, "0")}T00:00:00`;
-
-  return new Date(isoStr);
+  return data;
 }
 
 export default function ProgramaCulto({ navigation }) {
   const cores = useCores();
   const styles = useEstilos(estilosProgramaCulto);
-  const [user, setUser] = useState(null);
-  const [escalas, setEscalas] = useState(null);
-  const [programacao, setProgramacao] = useState(null);
+  const [carregando, setCarregando] = useState(true);
   const [podeVisualizar, setPodeVisualizar] = useState(false);
+  const [programa, setPrograma] = useState(null);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  useRealtimeEvents({
+    onEscalasAlteradas: () => setTentativa((valor) => valor + 1),
+    onProgramasAlterados: () => setTentativa((valor) => valor + 1),
+  });
 
-  const [modalErro, setModalErro] = useState(false);
-  const [mensagemModal, setMensagemModal] = useState("");
+  const partes = useMemo(() => {
+    const lista = Array.isArray(programa?.programa_partes)
+      ? [...programa.programa_partes]
+      : [];
+    return lista.sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+  }, [programa]);
+  const funcoes = partes.filter((parte) => parte.tipo === "funcao");
+  const programacao = partes.filter((parte) => parte.tipo === "programacao");
 
-  const mostrarErro = (mensagem) => {
-    setMensagemModal(mensagem);
-    setModalErro(true);
-    setTimeout(() => setModalErro(false), 2000);
-  };
-
-  // 🔹 Carregar usuário
   useEffect(() => {
-    async function loadUser() {
-      const jsonValue = await AsyncStorage.getItem("usuarioLogado");
-      if (jsonValue) {
-        setUser(JSON.parse(jsonValue));
-      } else {
-        mostrarErro("Faça login novamente.");
-        navigation.navigate("Login");
-      }
-    }
-    loadUser();
-  }, []);
+    let ativo = true;
 
-  // 🔹 Carregar escalas
-  useEffect(() => {
-    async function carregarEscalas() {
-      try {
-        const res = await fetch(
-          "https://agendas-escalas-iasd-backend.onrender.com/api/escalas"
-        );
-        const data = await res.json();
-
-        const escalasComData = data.map((e) => ({
-          ...e,
-          data: parseDataSeguro(e.data),
-        }));
-
-        setEscalas(escalasComData);
-      } catch (error) {
-        mostrarErro("Erro ao carregar escalas.");
-        setEscalas([]);
-      }
-    }
-
-    carregarEscalas();
-  }, []);
-
-  // 🔹 Verificar se pode visualizar
-  useEffect(() => {
-    if (!user || !escalas) return;
-
-    const hoje = new Date();
-    const hojeSemHora = new Date(
-      hoje.getFullYear(),
-      hoje.getMonth(),
-      hoje.getDate()
-    );
-
-    const escaladoHoje = escalas.find(
-      (e) =>
-        Number(e.pessoa_id) === Number(user.id) &&
-        e.data &&
-        e.data.getTime() === hojeSemHora.getTime()
-    );
-
-    if (escaladoHoje) {
-      setPodeVisualizar(true);
-      carregarProgramaDoDia();
-    } else {
+    async function carregarDados() {
+      setCarregando(true);
+      setErro("");
       setPodeVisualizar(false);
-      navigation.replace("InicioUsuario");
-    }
-  }, [user, escalas]);
+      setPrograma(null);
 
-  async function carregarProgramaDoDia() {
-    try {
-      const token = await AsyncStorage.getItem("token");
-      const headers = token ? { Authorization: `Bearer ${token}` } : {};
-      let data = null;
-
-      const res = await fetch(
-        "https://agendas-escalas-iasd-backend.onrender.com/api/programas/hoje",
-        { headers }
-      );
-
-      if (res.ok) {
-        data = await res.json();
-      } else {
-        const listaRes = await fetch(
-          "https://agendas-escalas-iasd-backend.onrender.com/api/programas",
-          { headers }
-        );
-        const lista = await listaRes.json();
-        const hoje = new Date();
-        const programaHoje = (Array.isArray(lista) ? lista : []).find((p) => {
-          const d = parseDataSeguro(p.data);
-          return (
-            d &&
-            d.getFullYear() === hoje.getFullYear() &&
-            d.getMonth() === hoje.getMonth() &&
-            d.getDate() === hoje.getDate()
-          );
-        });
-        if (!programaHoje) {
-          setProgramacao([]);
+      try {
+        const token = await AsyncStorage.getItem("token");
+        if (!token) {
+          navigation.replace("Login");
           return;
         }
-        const det = await fetch(
-          `https://agendas-escalas-iasd-backend.onrender.com/api/programas/${programaHoje.id}`,
-          { headers }
-        );
-        data = await det.json();
+
+        const headers = { Authorization: `Bearer ${token}` };
+        const escalaRes = await fetch(`${API_URL}/me/escalado-hoje`, { headers });
+        const escala = await lerResposta(escalaRes);
+        if (!ativo) return;
+
+        if (!escala.escalado) {
+          setPodeVisualizar(false);
+          return;
+        }
+
+        setPodeVisualizar(true);
+        const programaRes = await fetch(`${API_URL}/programas/hoje`, { headers });
+        if (programaRes.status === 404) {
+          setPrograma(null);
+          return;
+        }
+
+        const programaHoje = await lerResposta(programaRes);
+        if (ativo) setPrograma(programaHoje);
+      } catch (error) {
+        if (ativo) setErro(error.message || "Não foi possível carregar a programação.");
+      } finally {
+        if (ativo) setCarregando(false);
       }
-
-      const partes = (data.programa_partes || [])
-        .filter((p) => p.tipo === "programacao")
-        .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
-        .map((p) => ({ horario: p.horario, atividade: p.titulo }));
-      setProgramacao(partes);
-    } catch {
-      setProgramacao([]);
     }
-  }
 
-  if (!user || escalas === null) {
-    return (
-      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
-        <ActivityIndicator size="large" color={cores.BotaoPadrao} />
-      </View>
-    );
-  }
+    carregarDados();
+    return () => {
+      ativo = false;
+    };
+  }, [navigation, tentativa]);
 
   return (
     <View style={styles.container}>
-      {/* TOPO */}
       <View style={styles.topo}>
         <Image
           source={require("../../img/Logo Circular.png")}
@@ -184,147 +111,228 @@ export default function ProgramaCulto({ navigation }) {
         <Text style={styles.titulo}>Programação do Culto</Text>
       </View>
 
-      {/* CONTEÚDO */}
-      {!podeVisualizar ? (
-        <View style={styles.semPermissao}>
-          <MaterialIcons name="lock" size={60} color={cores.IconesPadrao} />
-          <Text style={styles.textoBloqueado}>
+      {carregando ? (
+        <View style={styles.estado}>
+          <ActivityIndicator size="large" color={cores.BotaoPadrao} />
+          <Text style={styles.estadoTexto}>Carregando programação...</Text>
+        </View>
+      ) : erro ? (
+        <View style={styles.estado}>
+          <MaterialIcons name="cloud-off" size={52} color={cores.IconesPadrao} />
+          <Text style={styles.estadoTexto}>{erro}</Text>
+          <TouchableOpacity
+            style={styles.botaoTentar}
+            onPress={() => setTentativa((valor) => valor + 1)}
+          >
+            <Text style={styles.botaoTentarTexto}>Tentar novamente</Text>
+          </TouchableOpacity>
+        </View>
+      ) : !podeVisualizar ? (
+        <View style={styles.estado}>
+          <MaterialIcons name="lock" size={52} color={cores.IconesPadrao} />
+          <Text style={styles.estadoTexto}>
             Você não está escalado para o culto de hoje.
           </Text>
         </View>
       ) : (
-        <>
-          <Text style={styles.escalaTexto}>Programação de Hoje:</Text>
+        <ScrollView
+          style={styles.conteudo}
+          contentContainerStyle={styles.conteudoInterno}
+        >
+          {programa ? (
+            <>
+              <View style={styles.cartaoCulto}>
+                <Text style={styles.tipoCulto}>{programa.tipo || "Culto de hoje"}</Text>
+                <Text style={styles.dataCulto}>{formatarData(programa.data)}</Text>
+              </View>
 
-          <View style={styles.tabela}>
-            <View style={styles.tabelaLinhaHeader}>
-              <Text style={styles.tabelaHeaderTexto}>HORÁRIO</Text>
-              <Text style={styles.tabelaHeaderTexto}>ATIVIDADE</Text>
-            </View>
-
-            <ScrollView style={{ maxHeight: 300 }}>
-              {(!programacao || programacao.length === 0) ? (
-                <Text style={[styles.tabelaTexto, { padding: 12 }]}>
-                  Ainda não há programação publicada para hoje.
-                </Text>
-              ) : (
-                programacao.map((item, index) => (
-                  <View key={index} style={styles.tabelaLinha}>
-                    <Text style={styles.tabelaTexto}>{item.horario}</Text>
-                    <Text style={styles.tabelaTexto}>{item.atividade}</Text>
-                  </View>
-                ))
+              {funcoes.length > 0 && (
+                <View style={styles.secao}>
+                  <Text style={styles.tituloSecao}>Quem atua hoje</Text>
+                  {funcoes.map((parte) => (
+                    <View key={parte.id} style={styles.cartaoFuncao}>
+                      <Text style={styles.nomeFuncao}>{parte.titulo}</Text>
+                      <Text style={styles.descricao}>
+                        {parte.descricao?.trim() || "A definir"}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               )}
-            </ScrollView>
-          </View>
-        </>
+
+              <View style={styles.secao}>
+                <Text style={styles.tituloSecao}>Ordem do culto</Text>
+                {programacao.length === 0 ? (
+                  <Text style={styles.vazio}>
+                    Ainda não há momentos cadastrados para este culto.
+                  </Text>
+                ) : (
+                  programacao.map((parte) => (
+                    <View key={parte.id} style={styles.cartaoMomento}>
+                      <View style={styles.horarioBox}>
+                        <Text style={styles.horario}>
+                          {parte.horario?.trim() || "--:--"}
+                        </Text>
+                      </View>
+                      <View style={styles.detalheMomento}>
+                        <Text style={styles.nomeMomento}>{parte.titulo}</Text>
+                        {!!parte.descricao?.trim() && (
+                          <Text style={styles.descricao}>{parte.descricao}</Text>
+                        )}
+                      </View>
+                    </View>
+                  ))
+                )}
+              </View>
+            </>
+          ) : (
+            <View style={styles.vazio}>
+              <Text style={styles.descricao}>
+                Ainda não há programação publicada para hoje.
+              </Text>
+            </View>
+          )}
+        </ScrollView>
       )}
 
       <UsuarioInferior navigation={navigation} />
-
-      {/* MODAL ERRO */}
-      <Modal transparent visible={modalErro} animationType="fade">
-        <View style={styles.modalBackground}>
-          <View style={[styles.modalContainer, { backgroundColor: "#FF4C4C" }]}>
-            <Text style={styles.modalTexto}>{mensagemModal}</Text>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
 
 function estilosProgramaCulto(cores) {
   return {
-  container: {
-    flex: 1,
-    backgroundColor: cores.FundoDeTela,
-  },
-  topo: {
-    backgroundColor: cores.Barras,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 30,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-  },
-  logo: {
-    width: 50,
-    height: 50,
-    resizeMode: "contain",
-    marginBottom: 10,
-  },
-  titulo: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: cores.IconesPadrao,
-  },
-  escalaTexto: {
-    marginTop: 20,
-    marginLeft: 15,
-    fontSize: 14,
-    fontWeight: "500",
-    color: cores.Texto,
-  },
-  tabela: {
-    marginTop: 10,
-    marginHorizontal: 10,
-    borderRadius: 8,
-    overflow: "hidden",
-    backgroundColor: cores.FundoTabela,
-  },
-  tabelaLinhaHeader: {
-    flexDirection: "row",
-    backgroundColor: cores.Barras,
-    padding: 8,
-  },
-  tabelaLinha: {
-    flexDirection: "row",
-    padding: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: cores.ListasBordas,
-  },
-  tabelaHeaderTexto: {
-    flex: 1,
-    fontWeight: "bold",
-    color: cores.IconesPadrao,
-    textAlign: "center",
-    fontSize: 12,
-  },
-  tabelaTexto: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 12,
-    color: cores.Titulo,
-  },
-  semPermissao: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-  textoBloqueado: {
-    marginTop: 15,
-    textAlign: "center",
-    fontSize: 14,
-    color: cores.Texto,
-  },
-  modalBackground: {
-    flex: 1,
-    backgroundColor: cores.ModalFundo,
-    justifyContent: "center",
-    paddingHorizontal: 20,
-  },
-  modalContainer: {
-    borderRadius: 20,
-    padding: 20,
-    alignItems: "center",
-  },
-  modalTexto: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: cores.IconesPadrao,
-    textAlign: "center",
-  },
+    container: {
+      flex: 1,
+      backgroundColor: cores.FundoDeTela,
+    },
+    topo: {
+      backgroundColor: cores.Barras,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 24,
+      borderBottomLeftRadius: 20,
+      borderBottomRightRadius: 20,
+    },
+    logo: {
+      width: 50,
+      height: 50,
+      resizeMode: "contain",
+      marginBottom: 8,
+    },
+    titulo: {
+      fontSize: 16,
+      fontWeight: "bold",
+      color: cores.IconesPadrao,
+    },
+    conteudo: {
+      flex: 1,
+    },
+    conteudoInterno: {
+      padding: 14,
+      paddingBottom: 24,
+    },
+    cartaoCulto: {
+      backgroundColor: cores.FundoTabela,
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 18,
+    },
+    tipoCulto: {
+      color: cores.Titulo,
+      fontSize: 18,
+      fontWeight: "bold",
+    },
+    dataCulto: {
+      color: cores.Texto,
+      marginTop: 4,
+      fontSize: 13,
+    },
+    secao: {
+      marginBottom: 20,
+    },
+    tituloSecao: {
+      color: cores.Texto,
+      fontSize: 15,
+      fontWeight: "bold",
+      marginBottom: 9,
+    },
+    cartaoFuncao: {
+      backgroundColor: cores.FundoTabela,
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 8,
+      borderLeftWidth: 3,
+      borderLeftColor: cores.BotaoPadrao,
+    },
+    nomeFuncao: {
+      color: cores.Titulo,
+      fontWeight: "bold",
+      fontSize: 13,
+      marginBottom: 4,
+    },
+    cartaoMomento: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      backgroundColor: cores.FundoTabela,
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 8,
+    },
+    horarioBox: {
+      width: 55,
+      paddingTop: 2,
+    },
+    horario: {
+      color: cores.BotaoPadrao,
+      fontWeight: "bold",
+      fontSize: 13,
+    },
+    detalheMomento: {
+      flex: 1,
+    },
+    nomeMomento: {
+      color: cores.Titulo,
+      fontWeight: "bold",
+      fontSize: 13,
+      marginBottom: 4,
+    },
+    descricao: {
+      color: cores.Texto,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    vazio: {
+      color: cores.Texto,
+      backgroundColor: cores.FundoTabela,
+      borderRadius: 10,
+      padding: 14,
+      fontSize: 13,
+    },
+    estado: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+    },
+    estadoTexto: {
+      marginTop: 12,
+      textAlign: "center",
+      fontSize: 14,
+      lineHeight: 20,
+      color: cores.Texto,
+    },
+    botaoTentar: {
+      backgroundColor: cores.BotaoPadrao,
+      borderRadius: 8,
+      marginTop: 16,
+      paddingHorizontal: 18,
+      paddingVertical: 10,
+    },
+    botaoTentarTexto: {
+      color: cores.IconesPadrao,
+      fontWeight: "bold",
+      fontSize: 13,
+    },
   };
 }

@@ -13,6 +13,7 @@ import AdmInferior from "../barras/adminferior";
 import { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos, useTema } from "../estilos/cores";
 
 export default function InicioAdm({ navigation, route }) {
@@ -22,6 +23,10 @@ export default function InicioAdm({ navigation, route }) {
   const [user, setUser] = useState(route.params?.user || null);
   const [escalas, setEscalas] = useState(null);
   const [search, setSearch] = useState("");
+  const [versaoTempoReal, setVersaoTempoReal] = useState(0);
+  useRealtimeEvents({
+    onEscalasAlteradas: () => setVersaoTempoReal((valor) => valor + 1),
+  });
 
   // Modal Criar
   const [modalCriarVisible, setModalCriarVisible] = useState(false);
@@ -118,7 +123,7 @@ export default function InicioAdm({ navigation, route }) {
       }
     }
     carregarEscalas();
-  }, [modalCriarVisible, modalEditarVisible]);
+  }, [modalCriarVisible, modalEditarVisible, versaoTempoReal]);
 
   // === Carregar usuários ===
   useEffect(() => {
@@ -260,7 +265,7 @@ export default function InicioAdm({ navigation, route }) {
   // Escalas do mês atual
   const escalasUsuarioMes = escalas.filter(
     (e) =>
-      e.pessoa_id === user.id &&
+      String(e.pessoa_id) === String(user.id) &&
       e.data &&
       e.data.getMonth() === mesAtual &&
       e.data.getFullYear() === anoAtual
@@ -297,13 +302,13 @@ export default function InicioAdm({ navigation, route }) {
 
 
   const escalasGeralProximoMesFiltradas = escalasGeralProximoMes.filter(
-    e => e.pessoa_nome.toLowerCase().includes(search.toLowerCase())
+    e => String(e.pessoa_nome || "").toLowerCase().includes(search.toLowerCase())
   );
   escalasGeralProximoMes.sort((a, b) => a.data - b.data);
 
 
-    const escalasFiltradas = escalasUsuarioMes.filter(e => e.ministerio.toLowerCase().includes(search.toLowerCase()));
-    const escalasGeralFiltradas = escalasGeralMes.filter(e => e.pessoa_nome.toLowerCase().includes(search.toLowerCase()));
+    const escalasFiltradas = escalasUsuarioMes.filter(e => String(e.ministerio || "").toLowerCase().includes(search.toLowerCase()));
+    const escalasGeralFiltradas = escalasGeralMes.filter(e => String(e.pessoa_nome || "").toLowerCase().includes(search.toLowerCase()));
     escalasGeralFiltradas.sort((a, b) => a.data - b.data);
     escalasGeralFiltradas.sort((a,b)=>a.data.getDate()-b.data.getDate());
 
@@ -333,6 +338,7 @@ export default function InicioAdm({ navigation, route }) {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 100 }}>
       {/* PRÓXIMA ESCALA */}
       <View style={styles.cardContainer}>
+        <Text style={styles.escalaTexto}>Próxima escala</Text>
         <View style={styles.card}>
           <View style={styles.cardItem}>
             <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao}/>
@@ -364,7 +370,7 @@ export default function InicioAdm({ navigation, route }) {
         </View>
       </View>
         {/* MINHA ESCALA MENSAL */}
-        <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
+        <View style={styles.sectionHeader}>
           <Text style={styles.escalaTexto}>Minha Escala Mensal:</Text>
         </View>
         <View style={[styles.tabela, { maxHeight: 200 }]}>
@@ -374,6 +380,11 @@ export default function InicioAdm({ navigation, route }) {
             <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
             <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
           </View>
+          {escalasFiltradas.length === 0 && (
+            <Text style={{ padding: 14, textAlign: "center", color: cores.TextoSecundario }}>
+              Nenhuma escala sua encontrada neste mês.
+            </Text>
+          )}
             {escalasFiltradas.map((item, index) => {
             const dataObj = item.data;
             const mes = dataObj.toLocaleDateString("pt-BR", { month: "long" });
@@ -384,16 +395,19 @@ export default function InicioAdm({ navigation, route }) {
                 <Text style={styles.tabelaTexto}>{diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}</Text>
                 <Text style={styles.tabelaTexto}>{dia}</Text>
                 <Text style={styles.tabelaTexto}>{mes.charAt(0).toUpperCase() + mes.slice(1)}</Text>
-                <Text style={styles.tabelaTexto}>{item.pessoa_nome}</Text>
+                <Text style={styles.tabelaTexto}>{item.ministerio}</Text>
               </View>
             );
           })}
         </View>
 
         {/* ESCALA GERAL DO MÊS + BOTÃO */}
-        <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
+        <View style={styles.sectionHeader}>
           <Text style={styles.escalaTexto}>Escala Geral do Mês:</Text>
-          <MaterialIcons name="add-circle" size={24} color={cores.IconesTema} style={{ marginLeft: 8 }} onPress={() => setMostrarCalendario(true)} />
+          <TouchableOpacity style={styles.addButton} onPress={() => setMostrarCalendario(true)}>
+            <MaterialIcons name="add" size={19} color={cores.BotaoTexto} />
+            <Text style={styles.addButtonText}>Adicionar</Text>
+          </TouchableOpacity>
         </View>
         <View style={styles.tabela}>
           <View style={styles.tabelaLinhaHeader}>
@@ -418,7 +432,7 @@ export default function InicioAdm({ navigation, route }) {
                   setEscalaSelecionada(item);
                   setEditarData(item.data.toLocaleDateString("pt-BR"));
                   setEditarMinisterio(item.ministerio);
-                  setUsuarioSelecionado(usuarios.find(u => u.id === item.pessoa_id));
+                  setUsuarioSelecionado(usuarios.find(u => String(u.id) === String(item.pessoa_id)));
                   setBuscaUsuario(item.pessoa_nome);
                   setModalEditarVisible(true);
                 }}
@@ -434,7 +448,7 @@ export default function InicioAdm({ navigation, route }) {
         {/* ESCALA GERAL DO PRÓXIMO MÊS */}
         {escalasGeralProximoMes.length > 0 && (
           <>
-            <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
+            <View style={styles.sectionHeader}>
               <Text style={styles.escalaTexto}>Escala Geral do Próximo Mês:</Text>
             </View>
             <View style={styles.tabela}>
@@ -457,7 +471,7 @@ export default function InicioAdm({ navigation, route }) {
                       setEscalaSelecionada(item);
                       setEditarData(item.data.toLocaleDateString("pt-BR"));
                       setEditarMinisterio(item.ministerio);
-                      setUsuarioSelecionado(usuarios.find(u => u.id === item.pessoa_id));
+                      setUsuarioSelecionado(usuarios.find(u => String(u.id) === String(item.pessoa_id)));
                       setBuscaUsuario(item.pessoa_nome);
                       setModalEditarVisible(true);
                     }}
@@ -623,9 +637,9 @@ function estilosInicioAdm(cores) {
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 10,
-    height: 100,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    height: 92,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
   logo: {
     width: 50,
@@ -636,11 +650,13 @@ function estilosInicioAdm(cores) {
     flexDirection: "row",
     backgroundColor: cores.FundoCard,
     alignItems: "center",
-    borderRadius: 20,
+    borderRadius: 15,
     paddingHorizontal: 10,
     flex: 1,
     marginHorizontal: 10,
-    height: 35,
+    height: 42,
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
   },
   searchIcon: {
     marginRight: 5
@@ -652,29 +668,29 @@ function estilosInicioAdm(cores) {
     color: cores.InputTexto,
   },
   cardContainer: {
-    paddingHorizontal: 20,
-    marginTop: 20,
+    paddingHorizontal: 16,
+    marginTop: 17,
   },
   card: {
     backgroundColor: cores.Barras,
-    borderRadius: 20,
-    paddingVertical: 20,
-    paddingHorizontal: 25,
+    borderRadius: 18,
+    paddingVertical: 17,
+    paddingHorizontal: 10,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-
-    // Sombras para destaque
+    marginTop: 10,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 6,
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 3,
   },
   cardItem: {
     alignItems: "center",
     justifyContent: "center",
     flex: 1, // divide bem o espaço entre os itens
+    paddingHorizontal: 3,
   },
   cardItemText: {
     marginTop: 8,
@@ -687,31 +703,59 @@ function estilosInicioAdm(cores) {
   },
   cardDate: {
     color: cores.IconesPadrao,
-    fontSize: 15,
-    fontWeight: "bold",
+    fontSize: 13,
+    fontWeight: "700",
     marginTop: 2,
+    textAlign: "center",
   },
   escalaTexto: {
-    fontSize: 14,
-    fontWeight: "500",
+    fontSize: 16,
+    fontWeight: "700",
     color: cores.Texto,
   },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: 16,
+    marginTop: 22,
+    marginBottom: 1,
+  },
+  addButton: {
+    minHeight: 38,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    backgroundColor: cores.BotaoPadrao,
+  },
+  addButtonText: {
+    color: cores.BotaoTexto,
+    fontSize: 11,
+    fontWeight: "700",
+  },
   tabela: {
-    marginTop: 10,
-    marginHorizontal: 10,
-    borderRadius: 8,
+    marginTop: 9,
+    marginHorizontal: 14,
+    borderRadius: 14,
     overflow: "hidden",
     backgroundColor: cores.FundoTabela,
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
   },
   tabelaLinhaHeader: {
     flexDirection: "row",
     backgroundColor: cores.BotaoPadrao,
-    padding: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 5,
   },
   tabelaLinha: {
     flexDirection: "row",
     backgroundColor: cores.FundoTabela,
-    padding: 8,
+    paddingVertical: 11,
+    paddingHorizontal: 5,
     borderBottomWidth: 1,
     borderBottomColor: cores.ListasBordas,
   },
@@ -720,12 +764,14 @@ function estilosInicioAdm(cores) {
     fontWeight: "bold",
     color: cores.IconesPadrao,
     textAlign: "center",
-    fontSize: 12,
+    fontSize: 10,
+    letterSpacing: 0.15,
   },
   tabelaTexto: {
     flex: 1,
     textAlign: "center",
     fontSize: 12,
+    paddingHorizontal: 2,
     color: cores.Titulo,
   },
   modalOverlay: {
@@ -742,14 +788,17 @@ function estilosInicioAdm(cores) {
   modalContent: {
     backgroundColor: cores.ModalContainer,
     padding: 20,
-    borderRadius: 10,
+    borderRadius: 18,
     width: "100%",
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
   },
   modalInput: {
     borderWidth: 1,
     borderColor: cores.InputBorda,
-    borderRadius: 5,
-    padding: 8,
+    borderRadius: 11,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
     marginBottom: 10,
     backgroundColor: cores.FundoInput,
     color: cores.InputTexto,
@@ -757,7 +806,7 @@ function estilosInicioAdm(cores) {
   modalButton: {
   flex: 1,
   paddingVertical: 10,
-  borderRadius: 5,
+  borderRadius: 11,
   marginHorizontal: 5,
   alignItems: "center",
   },
