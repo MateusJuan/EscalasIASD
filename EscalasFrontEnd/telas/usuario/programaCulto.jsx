@@ -4,7 +4,6 @@ import {
   Image,
   ScrollView,
   Text,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { MaterialIcons } from "@expo/vector-icons";
@@ -14,12 +13,6 @@ import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos } from "../estilos/cores";
 
 const API_URL = "https://agendas-escalas-iasd-backend.onrender.com/api";
-
-function formatarData(data) {
-  if (!data) return "";
-  const [ano, mes, dia] = String(data).slice(0, 10).split("-");
-  return ano && mes && dia ? `${dia}/${mes}/${ano}` : String(data);
-}
 
 async function lerResposta(res) {
   const data = await res.json().catch(() => ({}));
@@ -101,6 +94,14 @@ export default function ProgramaCulto({ navigation }) {
     };
   }, [navigation, tentativa]);
 
+  if (carregando) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={cores.BotaoPadrao} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.topo}>
@@ -111,88 +112,72 @@ export default function ProgramaCulto({ navigation }) {
         <Text style={styles.titulo}>Programação do Culto</Text>
       </View>
 
-      {carregando ? (
-        <View style={styles.estado}>
-          <ActivityIndicator size="large" color={cores.BotaoPadrao} />
-          <Text style={styles.estadoTexto}>Carregando programação...</Text>
-        </View>
-      ) : erro ? (
-        <View style={styles.estado}>
-          <MaterialIcons name="cloud-off" size={52} color={cores.IconesPadrao} />
-          <Text style={styles.estadoTexto}>{erro}</Text>
-          <TouchableOpacity
-            style={styles.botaoTentar}
-            onPress={() => setTentativa((valor) => valor + 1)}
-          >
-            <Text style={styles.botaoTentarTexto}>Tentar novamente</Text>
-          </TouchableOpacity>
+      {erro ? (
+        <View style={styles.semPermissao}>
+          <MaterialIcons name="cloud-off" size={60} color={cores.IconesPadrao} />
+          <Text style={styles.textoBloqueado}>{erro}</Text>
+          <Text style={styles.textoTentar} onPress={() => setTentativa((valor) => valor + 1)}>
+            Tentar novamente
+          </Text>
         </View>
       ) : !podeVisualizar ? (
-        <View style={styles.estado}>
-          <MaterialIcons name="lock" size={52} color={cores.IconesPadrao} />
-          <Text style={styles.estadoTexto}>
+        <View style={styles.semPermissao}>
+          <MaterialIcons name="lock" size={60} color={cores.IconesPadrao} />
+          <Text style={styles.textoBloqueado}>
             Você não está escalado para o culto de hoje.
           </Text>
         </View>
       ) : (
-        <ScrollView
-          style={styles.conteudo}
-          contentContainerStyle={styles.conteudoInterno}
-        >
-          {programa ? (
-            <>
-              <View style={styles.cartaoCulto}>
-                <Text style={styles.tipoCulto}>{programa.tipo || "Culto de hoje"}</Text>
-                <Text style={styles.dataCulto}>{formatarData(programa.data)}</Text>
-              </View>
+        <>
+          <Text style={styles.escalaTexto}>Programação de Hoje:</Text>
 
-              {funcoes.length > 0 && (
-                <View style={styles.secao}>
-                  <Text style={styles.tituloSecao}>Quem atua hoje</Text>
+          <View style={styles.tabela}>
+            <View style={styles.tabelaLinhaHeader}>
+              <Text style={styles.tabelaHeaderTexto}>HORÁRIO</Text>
+              <Text style={styles.tabelaHeaderTexto}>ATIVIDADE</Text>
+            </View>
+
+            <ScrollView style={{ maxHeight: 300 }}>
+              {!programa || programacao.length === 0 ? (
+                <Text style={[styles.tabelaTexto, { padding: 12 }]}>
+                  Ainda não há programação publicada para hoje.
+                </Text>
+              ) : (
+                programacao.map((parte) => (
+                  <View key={parte.id} style={styles.tabelaLinha}>
+                    <Text style={styles.tabelaTexto}>{parte.horario || ""}</Text>
+                    <View style={styles.itemPrograma}>
+                      <Text style={styles.tabelaTexto}>{parte.titulo}</Text>
+                      {!!parte.descricao?.trim() && (
+                        <Text style={styles.descricao}>{parte.descricao}</Text>
+                      )}
+                    </View>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+          </View>
+
+          {funcoes.length > 0 && (
+            <>
+              <Text style={styles.escalaTexto}>Funções de Hoje:</Text>
+              <View style={styles.tabela}>
+                <View style={styles.tabelaLinhaHeader}>
+                  <Text style={styles.tabelaHeaderTexto}>FUNÇÃO</Text>
+                  <Text style={styles.tabelaHeaderTexto}>RESPONSÁVEL</Text>
+                </View>
+                <ScrollView style={{ maxHeight: 180 }}>
                   {funcoes.map((parte) => (
-                    <View key={parte.id} style={styles.cartaoFuncao}>
-                      <Text style={styles.nomeFuncao}>{parte.titulo}</Text>
-                      <Text style={styles.descricao}>
-                        {parte.descricao?.trim() || "A definir"}
-                      </Text>
+                    <View key={parte.id} style={styles.tabelaLinha}>
+                      <Text style={styles.tabelaTexto}>{parte.titulo}</Text>
+                      <Text style={styles.tabelaTexto}>{parte.descricao || "A definir"}</Text>
                     </View>
                   ))}
-                </View>
-              )}
-
-              <View style={styles.secao}>
-                <Text style={styles.tituloSecao}>Ordem do culto</Text>
-                {programacao.length === 0 ? (
-                  <Text style={styles.vazio}>
-                    Ainda não há momentos cadastrados para este culto.
-                  </Text>
-                ) : (
-                  programacao.map((parte) => (
-                    <View key={parte.id} style={styles.cartaoMomento}>
-                      <View style={styles.horarioBox}>
-                        <Text style={styles.horario}>
-                          {parte.horario?.trim() || "--:--"}
-                        </Text>
-                      </View>
-                      <View style={styles.detalheMomento}>
-                        <Text style={styles.nomeMomento}>{parte.titulo}</Text>
-                        {!!parte.descricao?.trim() && (
-                          <Text style={styles.descricao}>{parte.descricao}</Text>
-                        )}
-                      </View>
-                    </View>
-                  ))
-                )}
+                </ScrollView>
               </View>
             </>
-          ) : (
-            <View style={styles.vazio}>
-              <Text style={styles.descricao}>
-                Ainda não há programação publicada para hoje.
-              </Text>
-            </View>
           )}
-        </ScrollView>
+        </>
       )}
 
       <UsuarioInferior navigation={navigation} />
@@ -210,7 +195,7 @@ function estilosProgramaCulto(cores) {
       backgroundColor: cores.Barras,
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: 24,
+      paddingVertical: 30,
       borderBottomLeftRadius: 20,
       borderBottomRightRadius: 20,
     },
@@ -218,121 +203,76 @@ function estilosProgramaCulto(cores) {
       width: 50,
       height: 50,
       resizeMode: "contain",
-      marginBottom: 8,
+      marginBottom: 10,
     },
     titulo: {
       fontSize: 16,
       fontWeight: "bold",
       color: cores.IconesPadrao,
     },
-    conteudo: {
-      flex: 1,
-    },
-    conteudoInterno: {
-      padding: 14,
-      paddingBottom: 24,
-    },
-    cartaoCulto: {
-      backgroundColor: cores.FundoTabela,
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 18,
-    },
-    tipoCulto: {
-      color: cores.Titulo,
-      fontSize: 18,
-      fontWeight: "bold",
-    },
-    dataCulto: {
+    escalaTexto: {
+      marginTop: 20,
+      marginLeft: 15,
+      fontSize: 14,
+      fontWeight: "500",
       color: cores.Texto,
-      marginTop: 4,
-      fontSize: 13,
     },
-    secao: {
-      marginBottom: 20,
-    },
-    tituloSecao: {
-      color: cores.Texto,
-      fontSize: 15,
-      fontWeight: "bold",
-      marginBottom: 9,
-    },
-    cartaoFuncao: {
+    tabela: {
+      marginTop: 10,
+      marginHorizontal: 10,
+      borderRadius: 8,
+      overflow: "hidden",
       backgroundColor: cores.FundoTabela,
-      borderRadius: 10,
-      padding: 12,
-      marginBottom: 8,
-      borderLeftWidth: 3,
-      borderLeftColor: cores.BotaoPadrao,
     },
-    nomeFuncao: {
-      color: cores.Titulo,
-      fontWeight: "bold",
-      fontSize: 13,
-      marginBottom: 4,
-    },
-    cartaoMomento: {
+    tabelaLinhaHeader: {
       flexDirection: "row",
-      alignItems: "flex-start",
-      backgroundColor: cores.FundoTabela,
-      borderRadius: 10,
-      padding: 12,
-      marginBottom: 8,
+      backgroundColor: cores.Barras,
+      padding: 8,
     },
-    horarioBox: {
-      width: 55,
-      paddingTop: 2,
+    tabelaLinha: {
+      flexDirection: "row",
+      padding: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: cores.ListasBordas,
     },
-    horario: {
-      color: cores.BotaoPadrao,
-      fontWeight: "bold",
-      fontSize: 13,
-    },
-    detalheMomento: {
+    tabelaHeaderTexto: {
       flex: 1,
-    },
-    nomeMomento: {
-      color: cores.Titulo,
       fontWeight: "bold",
-      fontSize: 13,
-      marginBottom: 4,
+      color: cores.IconesPadrao,
+      textAlign: "center",
+      fontSize: 12,
+    },
+    tabelaTexto: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: 12,
+      color: cores.Titulo,
+    },
+    itemPrograma: {
+      flex: 1,
     },
     descricao: {
       color: cores.Texto,
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 11,
+      textAlign: "center",
+      marginTop: 3,
     },
-    vazio: {
-      color: cores.Texto,
-      backgroundColor: cores.FundoTabela,
-      borderRadius: 10,
-      padding: 14,
-      fontSize: 13,
-    },
-    estado: {
+    semPermissao: {
       flex: 1,
       justifyContent: "center",
       alignItems: "center",
-      padding: 24,
+      padding: 20,
     },
-    estadoTexto: {
-      marginTop: 12,
+    textoBloqueado: {
+      marginTop: 15,
       textAlign: "center",
       fontSize: 14,
-      lineHeight: 20,
       color: cores.Texto,
     },
-    botaoTentar: {
-      backgroundColor: cores.BotaoPadrao,
-      borderRadius: 8,
-      marginTop: 16,
-      paddingHorizontal: 18,
-      paddingVertical: 10,
-    },
-    botaoTentarTexto: {
-      color: cores.IconesPadrao,
+    textoTentar: {
+      marginTop: 12,
+      color: cores.IconesTema,
       fontWeight: "bold",
-      fontSize: 13,
     },
   };
 }

@@ -357,7 +357,6 @@ export default function InicioAdm({ navigation, route }) {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 100 }}>
       {/* PRÓXIMA ESCALA */}
       <View style={styles.cardContainer}>
-        <Text style={styles.escalaTexto}>Próxima escala</Text>
         <View style={styles.card}>
           <View style={styles.cardItem}>
             <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao}/>
@@ -389,7 +388,7 @@ export default function InicioAdm({ navigation, route }) {
         </View>
       </View>
         {/* MINHA ESCALA MENSAL */}
-        <View style={styles.sectionHeader}>
+        <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
           <Text style={styles.escalaTexto}>Minha Escala Mensal:</Text>
         </View>
         <View style={[styles.tabela, { maxHeight: 200 }]}>
@@ -399,11 +398,6 @@ export default function InicioAdm({ navigation, route }) {
             <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
             <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
           </View>
-          {escalasFiltradas.length === 0 && (
-            <Text style={{ padding: 14, textAlign: "center", color: cores.TextoSecundario }}>
-              Nenhuma escala sua encontrada neste mês.
-            </Text>
-          )}
             {escalasFiltradas.map((item, index) => {
             const dataObj = item.data;
             const mes = dataObj.toLocaleDateString("pt-BR", { month: "long" });
@@ -421,12 +415,9 @@ export default function InicioAdm({ navigation, route }) {
         </View>
 
         {/* ESCALA GERAL DO MÊS + BOTÃO */}
-        <View style={styles.sectionHeader}>
+        <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
           <Text style={styles.escalaTexto}>Escala Geral do Mês:</Text>
-          <TouchableOpacity style={styles.addButton} onPress={() => setMostrarCalendario(true)}>
-            <MaterialIcons name="add" size={19} color={cores.BotaoTexto} />
-            <Text style={styles.addButtonText}>Adicionar</Text>
-          </TouchableOpacity>
+          <MaterialIcons name="add-circle" size={24} color={cores.IconesTema} style={{ marginLeft: 8 }} onPress={() => setMostrarCalendario(true)} />
         </View>
         <View style={styles.tabela}>
           <View style={styles.tabelaLinhaHeader}>
@@ -467,7 +458,7 @@ export default function InicioAdm({ navigation, route }) {
         {/* ESCALA GERAL DO PRÓXIMO MÊS */}
         {escalasGeralProximoMes.length > 0 && (
           <>
-            <View style={styles.sectionHeader}>
+            <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
               <Text style={styles.escalaTexto}>Escala Geral do Próximo Mês:</Text>
             </View>
             <View style={styles.tabela}>
@@ -559,7 +550,7 @@ export default function InicioAdm({ navigation, route }) {
             )}
             <View style={{ flexDirection:"row", justifyContent:"space-between", marginTop:15 }}>
               <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: "#999" }]} // Antes era "#d00"
+                style={[styles.modalButton, { backgroundColor: "#999" }]}
                 onPress={() => setModalCriarVisible(false)}
               >
                 <Text style={styles.modalButtonText}>Cancelar</Text>
@@ -669,9 +660,9 @@ function estilosInicioAdm(cores) {
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 10,
-    height: 92,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    height: 100,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
   logo: {
     width: 50,
@@ -682,13 +673,11 @@ function estilosInicioAdm(cores) {
     flexDirection: "row",
     backgroundColor: cores.FundoCard,
     alignItems: "center",
-    borderRadius: 15,
+    borderRadius: 20,
     paddingHorizontal: 10,
     flex: 1,
     marginHorizontal: 10,
-    height: 42,
-    borderWidth: 1,
-    borderColor: cores.ListasBordas,
+    height: 35,
   },
   searchIcon: {
     marginRight: 5
@@ -700,29 +689,27 @@ function estilosInicioAdm(cores) {
     color: cores.InputTexto,
   },
   cardContainer: {
-    paddingHorizontal: 16,
-    marginTop: 17,
+    paddingHorizontal: 20,
+    marginTop: 20,
   },
   card: {
     backgroundColor: cores.Barras,
-    borderRadius: 18,
-    paddingVertical: 17,
-    paddingHorizontal: 10,
+    borderRadius: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 25,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 10,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 6,
   },
   cardItem: {
     alignItems: "center",
     justifyContent: "center",
     flex: 1, // divide bem o espaço entre os itens
-    paddingHorizontal: 3,
   },
   cardItemText: {
     marginTop: 8,
@@ -735,59 +722,31 @@ function estilosInicioAdm(cores) {
   },
   cardDate: {
     color: cores.IconesPadrao,
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "bold",
     marginTop: 2,
-    textAlign: "center",
   },
   escalaTexto: {
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "500",
     color: cores.Texto,
   },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginHorizontal: 16,
-    marginTop: 22,
-    marginBottom: 1,
-  },
-  addButton: {
-    minHeight: 38,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    borderRadius: 12,
-    paddingHorizontal: 11,
-    backgroundColor: cores.BotaoPadrao,
-  },
-  addButtonText: {
-    color: cores.BotaoTexto,
-    fontSize: 11,
-    fontWeight: "700",
-  },
   tabela: {
-    marginTop: 9,
-    marginHorizontal: 14,
-    borderRadius: 14,
+    marginTop: 10,
+    marginHorizontal: 10,
+    borderRadius: 8,
     overflow: "hidden",
     backgroundColor: cores.FundoTabela,
-    borderWidth: 1,
-    borderColor: cores.ListasBordas,
   },
   tabelaLinhaHeader: {
     flexDirection: "row",
     backgroundColor: cores.BotaoPadrao,
-    paddingVertical: 11,
-    paddingHorizontal: 5,
+    padding: 8,
   },
   tabelaLinha: {
     flexDirection: "row",
     backgroundColor: cores.FundoTabela,
-    paddingVertical: 11,
-    paddingHorizontal: 5,
+    padding: 8,
     borderBottomWidth: 1,
     borderBottomColor: cores.ListasBordas,
   },
@@ -796,14 +755,12 @@ function estilosInicioAdm(cores) {
     fontWeight: "bold",
     color: cores.IconesPadrao,
     textAlign: "center",
-    fontSize: 10,
-    letterSpacing: 0.15,
+    fontSize: 12,
   },
   tabelaTexto: {
     flex: 1,
     textAlign: "center",
     fontSize: 12,
-    paddingHorizontal: 2,
     color: cores.Titulo,
   },
   modalOverlay: {
@@ -820,17 +777,14 @@ function estilosInicioAdm(cores) {
   modalContent: {
     backgroundColor: cores.ModalContainer,
     padding: 20,
-    borderRadius: 18,
+    borderRadius: 10,
     width: "100%",
-    borderWidth: 1,
-    borderColor: cores.ListasBordas,
   },
   modalInput: {
     borderWidth: 1,
     borderColor: cores.InputBorda,
-    borderRadius: 11,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+    borderRadius: 5,
+    padding: 8,
     marginBottom: 10,
     backgroundColor: cores.FundoInput,
     color: cores.InputTexto,
@@ -838,7 +792,7 @@ function estilosInicioAdm(cores) {
   modalButton: {
   flex: 1,
   paddingVertical: 10,
-  borderRadius: 11,
+  borderRadius: 5,
   marginHorizontal: 5,
   alignItems: "center",
   },

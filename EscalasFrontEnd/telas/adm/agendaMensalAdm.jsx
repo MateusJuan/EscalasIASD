@@ -229,87 +229,96 @@ export default function AgendaMensalAdm({ navigation }) {
 
   if (escalas === null) {
     return (
-      <View style={styles.carregando}>
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
         <ActivityIndicator size="large" color={cores.BotaoPadrao} />
-        <Text style={styles.textoCarregando}>Carregando agenda...</Text>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.conteudo}>
-        <View style={styles.cabecalho}>
-          <View style={styles.cabecalhoTexto}>
-            <Text style={styles.tituloPagina}>Agenda da igreja</Text>
-            <Text style={styles.subtituloPagina}>{nomeDoMes(new Date())}</Text>
-          </View>
-          <TouchableOpacity style={styles.botaoPdf} onPress={abrirExportacao}>
-            <MaterialIcons name="picture-as-pdf" size={20} color={cores.BotaoTexto} />
-            <Text style={styles.botaoPdfTexto}>Exportar PDF</Text>
+    <View style={{ flex: 1, backgroundColor: cores.FundoDeTela }}>
+      <View style={styles.container}>
+        <View style={styles.cabecalhoPagina}>
+          <Text style={styles.tituloPagina}>Escala Mensal da Igreja</Text>
+          <TouchableOpacity onPress={abrirExportacao} style={styles.iconePdf}>
+            <MaterialIcons name="picture-as-pdf" size={24} color={cores.IconesTema} />
           </TouchableOpacity>
         </View>
 
-        {proxima ? (
-          <View style={styles.proximaCard}>
-            <View style={styles.proximaIcone}>
-              <MaterialIcons name="event-available" size={23} color={cores.BotaoPadrao} />
+        <View style={styles.cardContainer}>
+          <View style={styles.card}>
+            <View style={styles.cardItem}>
+              <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao} />
+              <View style={styles.cardItemText}>
+                <Text style={styles.cardTitle}>Dia da Semana</Text>
+                <Text style={styles.cardDate}>
+                  {proxima ? nomeDoDia(proxima.data) : "-"}
+                </Text>
+              </View>
             </View>
-            <View style={styles.proximaInfo}>
-              <Text style={styles.proximaLabel}>PRÓXIMA ESCALA</Text>
-              <Text style={styles.proximaMinisterio}>{proxima.ministerio}</Text>
-              <Text style={styles.proximaPessoa}>{proxima.pessoa_nome}</Text>
-            </View>
-            <View style={styles.proximaData}>
-              <Text style={styles.proximaDia}>{proxima.data.getDate()}</Text>
-              <Text style={styles.proximaDiaSemana}>{nomeDoDia(proxima.data).slice(0, 3)}</Text>
-            </View>
-          </View>
-        ) : (
-          <View style={styles.estadoVazioTopo}>
-            <MaterialIcons name="event-busy" size={22} color={cores.TextoSecundario} />
-            <Text style={styles.estadoVazioTexto}>Nenhuma escala futura cadastrada.</Text>
-          </View>
-        )}
 
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.tituloSecao}>Escalas do mês</Text>
-            <Text style={styles.metaSecao}>{escalasMes.length} compromissos</Text>
+            <View style={styles.cardItem}>
+              <MaterialIcons name="calendar-month" size={24} color={cores.IconesPadrao} />
+              <View style={styles.cardItemText}>
+                <Text style={styles.cardTitle}>Data</Text>
+                <Text style={styles.cardDate}>
+                  {proxima ? proxima.data.toLocaleDateString("pt-BR") : "-"}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.cardItem}>
+              <MaterialIcons name="church" size={24} color={cores.IconesPadrao} />
+              <View style={styles.cardItemText}>
+                <Text style={styles.cardTitle}>Ministério</Text>
+                <Text style={styles.cardDate}>{proxima ? proxima.ministerio : "-"}</Text>
+              </View>
+            </View>
+
+            <View style={styles.cardItem}>
+              <MaterialIcons name="person" size={24} color={cores.IconesPadrao} />
+              <View style={styles.cardItemText}>
+                <Text style={styles.cardTitle}>Nome</Text>
+                <Text style={styles.cardDate}>{proxima ? proxima.pessoa_nome : "-"}</Text>
+              </View>
+            </View>
           </View>
-          <Text style={styles.mesBadge}>{nomeDoMes(new Date())}</Text>
         </View>
 
-        {escalasMes.length === 0 ? (
-          <View style={styles.estadoVazio}>
-            <MaterialIcons name="event-note" size={35} color={cores.TextoSecundario} />
-            <Text style={styles.vazioTitulo}>Agenda livre por enquanto</Text>
-            <Text style={styles.estadoVazioTexto}>As escalas cadastradas para este mês vão aparecer aqui.</Text>
-          </View>
-        ) : (
-          <View style={styles.listaEscalas}>
-            {escalasMes.map((escala, index) => (
-              <View key={escala.id || `${escala.pessoa_id}-${index}`} style={styles.escalaCard}>
-                <View style={styles.dataBadge}>
-                  <Text style={styles.dataDia}>{String(escala.data.getDate()).padStart(2, "0")}</Text>
-                  <Text style={styles.dataMes}>{escala.data.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "").toLocaleUpperCase("pt-BR")}</Text>
-                </View>
-                <View style={styles.escalaInfo}>
-                  <Text style={styles.escalaMinisterio}>{escala.ministerio}</Text>
-                  <Text style={styles.escalaPessoa}>{escala.pessoa_nome || "Pessoa não informada"}</Text>
-                  <Text style={styles.escalaDia}>{nomeDoDia(escala.data)}</Text>
-                </View>
-                <MaterialIcons name="chevron-right" size={23} color={cores.TextoSecundario} />
-              </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
+        <View style={styles.tabelaWrapper}>
+          <ScrollView>
+            <View style={styles.tabelaLinhaHeader}>
+              <Text style={styles.tabelaHeaderTexto}>DIA</Text>
+              <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
+              <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
+              <Text style={styles.tabelaHeaderTexto}>NOME</Text>
+            </View>
+
+            {escalasMes.length === 0 ? (
+              <Text style={styles.textoVazio}>Nenhuma escala encontrada.</Text>
+            ) : (
+              escalasMes.map((item, index) => {
+                const mes = item.data.toLocaleDateString("pt-BR", { month: "long" });
+                const dia = item.data.getDate();
+                const diaSemana = nomeDoDia(item.data);
+                return (
+                  <View key={item.id || index} style={styles.tabelaLinha}>
+                    <Text style={styles.tabelaTexto}>{diaSemana}</Text>
+                    <Text style={styles.tabelaTexto}>{dia} / {mes}</Text>
+                    <Text style={styles.tabelaTexto}>{item.ministerio}</Text>
+                    <Text style={styles.tabelaTexto}>{item.pessoa_nome}</Text>
+                  </View>
+                );
+              })
+            )}
+          </ScrollView>
+        </View>
+      </View>
 
       <Modal
         transparent
         visible={modalPdf}
-        animationType="slide"
+        animationType="fade"
         onRequestClose={() => setModalPdf(false)}
       >
         <View style={styles.modalOverlay}>
@@ -417,6 +426,9 @@ function estilosAgenda(cores) {
     container: {
       flex: 1,
       backgroundColor: cores.FundoDeTela,
+      alignItems: "center",
+      paddingHorizontal: 10,
+      paddingTop: 20,
     },
     carregando: {
       flex: 1,
@@ -445,10 +457,101 @@ function estilosAgenda(cores) {
       paddingRight: 10,
     },
     tituloPagina: {
-      fontSize: 23,
-      fontWeight: "800",
+      fontSize: 16,
+      fontWeight: "600",
       color: cores.Titulo,
-      letterSpacing: -0.4,
+      textAlign: "center",
+    },
+    cabecalhoPagina: {
+      width: "100%",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: 20,
+    },
+    iconePdf: {
+      position: "absolute",
+      right: 4,
+      padding: 3,
+    },
+    tabelaWrapper: {
+      flex: 1,
+      width: "100%",
+      marginTop: 20,
+      borderWidth: 1,
+      borderColor: cores.ListasBordas,
+      borderRadius: 10,
+      overflow: "hidden",
+      backgroundColor: cores.FundoTabela,
+    },
+    tabelaLinhaHeader: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+      backgroundColor: cores.Barras,
+      paddingVertical: 8,
+    },
+    tabelaHeaderTexto: {
+      color: cores.IconesPadrao,
+      fontWeight: "bold",
+      fontSize: 12,
+      textAlign: "center",
+      flex: 1,
+    },
+    tabelaLinha: {
+      flexDirection: "row",
+      justifyContent: "space-around",
+      paddingVertical: 6,
+      borderBottomWidth: 1,
+      borderColor: cores.ListasBordas,
+    },
+    tabelaTexto: {
+      flex: 1,
+      textAlign: "center",
+      fontSize: 12,
+      color: cores.Titulo,
+    },
+    textoVazio: {
+      textAlign: "center",
+      margin: 10,
+      color: cores.TextoSecundario,
+    },
+    cardContainer: {
+      marginTop: 20,
+      width: "100%",
+    },
+    card: {
+      backgroundColor: cores.Barras,
+      borderRadius: 20,
+      paddingVertical: 20,
+      paddingHorizontal: 25,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.2,
+      shadowRadius: 6,
+      elevation: 6,
+    },
+    cardItem: {
+      alignItems: "center",
+      justifyContent: "center",
+      flex: 1,
+    },
+    cardItemText: {
+      marginTop: 8,
+      alignItems: "center",
+    },
+    cardTitle: {
+      color: cores.IconesPadrao,
+      fontSize: 12,
+      fontWeight: "500",
+    },
+    cardDate: {
+      color: cores.IconesPadrao,
+      fontSize: 15,
+      fontWeight: "bold",
+      marginTop: 2,
     },
     subtituloPagina: {
       fontSize: 13,
@@ -636,28 +739,28 @@ function estilosAgenda(cores) {
     },
     modalOverlay: {
       flex: 1,
-      justifyContent: "flex-end",
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 20,
       backgroundColor: cores.ModalFundo,
     },
     modalCard: {
+      width: "100%",
       maxHeight: "88%",
       backgroundColor: cores.ModalContainer,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      paddingHorizontal: 20,
-      paddingTop: 22,
-      paddingBottom: 26,
+      borderRadius: 10,
+      padding: 20,
     },
     modalHeader: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
-      marginBottom: 19,
+      marginBottom: 12,
     },
     modalTitulo: {
       color: cores.Titulo,
-      fontSize: 20,
-      fontWeight: "800",
+      fontSize: 16,
+      fontWeight: "bold",
     },
     modalSubtitulo: {
       color: cores.TextoSecundario,
@@ -665,18 +768,13 @@ function estilosAgenda(cores) {
       marginTop: 4,
     },
     fecharModal: {
-      width: 36,
-      height: 36,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: cores.FundoDeTela,
-      borderRadius: 18,
+      padding: 2,
     },
     rotulo: {
       color: cores.Titulo,
-      fontSize: 13,
       fontWeight: "700",
-      marginBottom: 8,
+      fontSize: 13,
+      marginBottom: 7,
     },
     listaMinisterios: {
       maxHeight: 145,
@@ -693,9 +791,9 @@ function estilosAgenda(cores) {
       paddingBottom: 3,
     },
     chip: {
-      paddingHorizontal: 12,
-      paddingVertical: 9,
-      borderRadius: 20,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+      borderRadius: 5,
       borderWidth: 1,
       borderColor: cores.InputBorda,
       backgroundColor: cores.FundoInput,
@@ -722,8 +820,8 @@ function estilosAgenda(cores) {
     resumoPdf: {
       flexDirection: "row",
       alignItems: "center",
-      marginTop: 18,
-      marginBottom: 12,
+      marginTop: 12,
+      marginBottom: 10,
       gap: 8,
     },
     resumoPdfTexto: {
@@ -732,12 +830,12 @@ function estilosAgenda(cores) {
       fontWeight: "600",
     },
     botaoGerar: {
-      minHeight: 48,
+      minHeight: 42,
       flexDirection: "row",
       gap: 8,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 13,
+      borderRadius: 5,
       backgroundColor: cores.BotaoPadrao,
       paddingHorizontal: 15,
     },
@@ -750,7 +848,7 @@ function estilosAgenda(cores) {
       fontWeight: "700",
     },
     botaoCancelar: {
-      minHeight: 42,
+      minHeight: 38,
       alignItems: "center",
       justifyContent: "center",
       marginTop: 4,

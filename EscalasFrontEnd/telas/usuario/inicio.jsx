@@ -203,9 +203,7 @@ export default function InicioUsuario({ navigation, route }) {
       </View>
 
       {/* PRÓXIMA ESCALA */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 105 }}>
       <View style={styles.cardContainer}>
-        <Text style={styles.escalaTexto}>Próxima escala</Text>
         <View style={styles.card}>
           <View style={styles.cardItem}>
             <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao}/>
@@ -238,7 +236,7 @@ export default function InicioUsuario({ navigation, route }) {
       </View>
 
       {/* MINHA ESCALA MENSAL */}
-      <Text style={styles.escalaTexto}>Minha escala neste mês</Text>
+      <Text style={styles.escalaTexto}>Minha Escala Mensal:</Text>
       <View style={styles.tabela}>
         <View style={styles.tabelaLinhaHeader}>
             <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
@@ -246,7 +244,7 @@ export default function InicioUsuario({ navigation, route }) {
             <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
             <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
         </View>
-        <View>
+        <ScrollView style={{ maxHeight: 200 }}>
           {escalasFiltradas.length === 0 && (
             <Text style={{ padding: 8, textAlign: "center", color: cores.TextoSecundario }}>
               Nenhuma escala encontrada.
@@ -269,10 +267,10 @@ export default function InicioUsuario({ navigation, route }) {
               </View>
             );
           })}
-        </View>
+        </ScrollView>
       </View>
       {/* MINHA ESCALA DO PRÓXIMO MÊS */}
-      <Text style={styles.escalaTexto}>Minha escala no próximo mês</Text>
+      <Text style={styles.escalaTexto}>Minha Escala do Próximo Mês:</Text>
       <View style={styles.tabela}>
         <View style={styles.tabelaLinhaHeader}>
           <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
@@ -280,7 +278,7 @@ export default function InicioUsuario({ navigation, route }) {
           <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
           <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
         </View>
-        <View>
+        <ScrollView style={{ maxHeight: 200 }}>
           {escalasUsuarioProximoMesFiltradas.length === 0 && (
             <Text style={{ padding: 8, textAlign: "center", color: cores.TextoSecundario }}>
               Nenhuma escala encontrada.
@@ -307,9 +305,8 @@ export default function InicioUsuario({ navigation, route }) {
               </View>
             );
           })}
-        </View>
+        </ScrollView>
       </View>
-      </ScrollView>
       {/* RODAPÉ */}
       <UsuarioInferior navigation={navigation} />
 
@@ -345,9 +342,9 @@ function estilosInicio(cores) {
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 10,
-    height: 92,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    height: 100,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
   logo: {
     width: 50,
@@ -356,15 +353,13 @@ function estilosInicio(cores) {
   },
   searchContainer: {
     flexDirection: "row",
-    backgroundColor: cores.FundoCard,
+    backgroundColor: cores.FundoDeTela,
     alignItems: "center",
-    borderRadius: 15,
+    borderRadius: 20,
     paddingHorizontal: 10,
     flex: 1,
     marginHorizontal: 10,
-    height: 42,
-    borderWidth: 1,
-    borderColor: cores.ListasBordas,
+    height: 35,
   },
   searchIcon: {
     marginRight: 5
@@ -376,26 +371,23 @@ function estilosInicio(cores) {
     color: cores.InputTexto,
   },
   cardContainer: {
-    paddingHorizontal: 16,
-    marginTop: 17,
+    paddingHorizontal: 20,
+    marginTop: 20
   },
   card: {
     backgroundColor: cores.Barras,
-    borderRadius: 18,
-    paddingVertical: 17,
-    paddingHorizontal: 10,
+    borderRadius: 20,
+    paddingVertical: 15,
+    paddingHorizontal: 25,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 10,
-    elevation: 3,
+    borderWidth: 2,
+    borderColor: cores.Barras,
   },
   cardItem: {
     alignItems: "center",
-    justifyContent: "center",
-    flex: 1,
-    minWidth: "30%",
-    paddingHorizontal: 3,
+    justifyContent: "center"
   },
   cardItemText: {
     marginTop: 5,
@@ -403,44 +395,36 @@ function estilosInicio(cores) {
   },
   cardTitle: {
     color: cores.IconesPadrao,
-    fontSize: 10,
-    letterSpacing: 0.2,
+    fontSize: 10
   },
   cardDate: {
     color: cores.IconesPadrao,
     fontSize: 13,
-    fontWeight: "700",
-    textAlign: "center",
+    fontWeight: "bold"
   },
   escalaTexto: {
-    marginTop: 22,
-    marginBottom: 2,
-    marginLeft: 17,
-    fontSize: 16,
-    fontWeight: "700",
+    marginTop: 20,
+    marginLeft: 15,
+    fontSize: 14,
+    fontWeight: "500",
     color: cores.Texto,
   },
   tabela: {
-    marginTop: 9,
-    marginHorizontal: 14,
-    marginBottom: 2,
-    borderRadius: 14,
+    marginTop: 10,
+    marginHorizontal: 10,
+    borderRadius: 8,
     overflow: "hidden",
     backgroundColor: cores.FundoTabela,
-    borderWidth: 1,
-    borderColor: cores.ListasBordas,
   },
   tabelaLinhaHeader: {
     flexDirection: "row",
     backgroundColor: cores.Barras,
-    paddingVertical: 11,
-    paddingHorizontal: 5,
+    padding: 8,
   },
   tabelaLinha: {
     flexDirection: "row",
     backgroundColor: cores.FundoTabela,
-    paddingVertical: 11,
-    paddingHorizontal: 5,
+    padding: 8,
     borderBottomWidth: 1,
     borderBottomColor: cores.ListasBordas,
   },
@@ -449,14 +433,12 @@ function estilosInicio(cores) {
     fontWeight: "bold",
     color: cores.IconesPadrao,
     textAlign: "center",
-    fontSize: 10,
-    letterSpacing: 0.15,
+    fontSize: 12,
   },
   tabelaTexto: {
     flex: 1,
     textAlign: "center",
     fontSize: 12,
-    paddingHorizontal: 2,
     color: cores.Titulo,
   },
   modalBackground: {
