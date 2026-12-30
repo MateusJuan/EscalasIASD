@@ -5,11 +5,15 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Modal,
+  Image,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useCores, useEstilos } from "./estilos/cores";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ModalFeedback from "./componentes/ModalFeedback";
 
 export default function RecuperacaoSenha({ navigation }) {
   const cores = useCores();
@@ -56,6 +60,16 @@ export default function RecuperacaoSenha({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.teclado}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+      <ScrollView
+        contentContainerStyle={styles.conteudo}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+      <View style={styles.formulario}>
 
       <TouchableOpacity
         style={styles.voltarBotao}
@@ -64,6 +78,7 @@ export default function RecuperacaoSenha({ navigation }) {
         <Feather name="arrow-left" size={24} color={cores.Titulo} />
       </TouchableOpacity>
 
+      <Image source={require("../img/Logo Circular.png")} style={styles.logo} resizeMode="contain" />
       <Text style={styles.titulo}>Recuperar Senha</Text>
       <Text style={styles.subtitulo}>
         Digite seu e-mail para receber uma nova senha
@@ -83,26 +98,16 @@ export default function RecuperacaoSenha({ navigation }) {
       <TouchableOpacity style={styles.botao} onPress={enviarRecuperacao}>
         <Text style={styles.textoBotao}>Enviar Nova Senha</Text>
       </TouchableOpacity>
+      </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
 
-      {/* Modal de sucesso */}
-      <Modal transparent visible={modalSucesso} animationType="fade">
-        <View style={styles.modalFundo}>
-          <View style={[styles.modalContainer, { backgroundColor: cores.ModalSucesso }]}>
-            <Text style={styles.modalTexto}>
-              Uma nova senha foi enviada para seu e-mail!
-            </Text>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal de erro */}
-      <Modal transparent visible={modalErro} animationType="fade">
-        <View style={styles.modalFundo}>
-          <View style={[styles.modalContainer, { backgroundColor: cores.ModalErro }]}>
-            <Text style={styles.modalTexto}>{erroMensagem}</Text>
-          </View>
-        </View>
-      </Modal>
+      <ModalFeedback
+        visible={modalSucesso}
+        tipo="sucesso"
+        mensagem="Uma nova senha foi enviada para seu e-mail!"
+      />
+      <ModalFeedback visible={modalErro} mensagem={erroMensagem} />
     </SafeAreaView>
   );
 }
@@ -111,17 +116,44 @@ function estilosRecuperacao(cores) {
   return {
   voltarBotao: {
     position: 'absolute',
-    top: 10,
-    left: 10,
+    top: 0,
+    left: 0,
     zIndex: 10,
-    padding: 5,
+    padding: 8,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: "center",
   },
   container: {
     flex: 1,
     backgroundColor: cores.FundoDeTela,
+  },
+  teclado: {
+    flex: 1,
+  },
+  conteudo: {
+    flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 30,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
+  },
+  formulario: {
+    width: "100%",
+    maxWidth: 440,
+    backgroundColor: cores.FundoCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
+  },
+  logo: {
+    width: 70,
+    height: 70,
+    alignSelf: "center",
+    marginBottom: 16,
+    borderRadius: 35,
   },
   titulo: {
     fontSize: 26,
@@ -132,31 +164,35 @@ function estilosRecuperacao(cores) {
   subtitulo: {
     fontSize: 14,
     color: cores.Subtitulo,
-    marginBottom: 30,
+    marginBottom: 24,
     textAlign: "center",
   },
   label: {
     alignSelf: "flex-start",
     fontSize: 12,
-    color: cores.InputPlaceholder,
-    marginBottom: 5,
+    fontWeight: "700",
+    letterSpacing: 0.7,
+    color: cores.TextoSecundario,
+    marginBottom: 7,
   },
   input: {
     borderWidth: 1,
     width: "100%",
-    backgroundColor: cores.FundoDeTela,
+    backgroundColor: cores.FundoInput,
     borderColor: cores.InputBorda,
     paddingHorizontal: 15,
+    minHeight: 52,
     paddingVertical: 12,
-    marginBottom: 20,
+    marginBottom: 18,
     fontSize: 15,
-    borderRadius: 20,
+    borderRadius: 14,
     color: cores.InputTexto,
   },
   botao: {
     backgroundColor: cores.BotaoPadrao,
+    minHeight: 52,
     paddingVertical: 14,
-    borderRadius: 20,
+    borderRadius: 14,
     width: "100%",
     alignItems: "center",
   },
@@ -164,24 +200,6 @@ function estilosRecuperacao(cores) {
     color: cores.BotaoTexto,
     fontWeight: "bold",
     fontSize: 16,
-  },
-  modalFundo: {
-    flex: 1,
-    backgroundColor: cores.ModalFundo,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalContainer: {
-    width: "80%",
-    padding: 20,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  modalTexto: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: cores.BotaoTexto,
-    textAlign: "center",
   },
   };
 }

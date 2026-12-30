@@ -5,12 +5,14 @@ import {
   ScrollView,
   Text,
   View,
+  TouchableOpacity,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import UsuarioInferior from "../barras/usuarioinferior";
 import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos } from "../estilos/cores";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const API_URL = "https://agendas-escalas-iasd-backend.onrender.com/api";
 
@@ -96,14 +98,15 @@ export default function ProgramaCulto({ navigation }) {
 
   if (carregando) {
     return (
-      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+      <SafeAreaView style={[styles.container, { justifyContent: "center", alignItems: "center" }]} edges={["top"]}>
         <ActivityIndicator size="large" color={cores.BotaoPadrao} />
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <ScrollView style={styles.conteudoScroll} contentContainerStyle={styles.conteudo} showsVerticalScrollIndicator={false}>
       <View style={styles.topo}>
         <Image
           source={require("../../img/Logo Circular.png")}
@@ -114,15 +117,17 @@ export default function ProgramaCulto({ navigation }) {
 
       {erro ? (
         <View style={styles.semPermissao}>
-          <MaterialIcons name="cloud-off" size={60} color={cores.IconesPadrao} />
+          <MaterialCommunityIcons name="cloud-alert" size={60} color={cores.IconesTema} />
           <Text style={styles.textoBloqueado}>{erro}</Text>
-          <Text style={styles.textoTentar} onPress={() => setTentativa((valor) => valor + 1)}>
+          <TouchableOpacity style={styles.tentarBotao} onPress={() => setTentativa((valor) => valor + 1)}>
+            <Text style={styles.textoTentar}>
             Tentar novamente
-          </Text>
+            </Text>
+          </TouchableOpacity>
         </View>
       ) : !podeVisualizar ? (
         <View style={styles.semPermissao}>
-          <MaterialIcons name="lock" size={60} color={cores.IconesPadrao} />
+          <MaterialCommunityIcons name="lock-outline" size={60} color={cores.IconesTema} />
           <Text style={styles.textoBloqueado}>
             Você não está escalado para o culto de hoje.
           </Text>
@@ -137,7 +142,7 @@ export default function ProgramaCulto({ navigation }) {
               <Text style={styles.tabelaHeaderTexto}>ATIVIDADE</Text>
             </View>
 
-            <ScrollView style={{ maxHeight: 300 }}>
+            <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
               {!programa || programacao.length === 0 ? (
                 <Text style={[styles.tabelaTexto, { padding: 12 }]}>
                   Ainda não há programação publicada para hoje.
@@ -166,7 +171,7 @@ export default function ProgramaCulto({ navigation }) {
                   <Text style={styles.tabelaHeaderTexto}>FUNÇÃO</Text>
                   <Text style={styles.tabelaHeaderTexto}>RESPONSÁVEL</Text>
                 </View>
-                <ScrollView style={{ maxHeight: 180 }}>
+                <ScrollView style={{ maxHeight: 180 }} showsVerticalScrollIndicator={false}>
                   {funcoes.map((parte) => (
                     <View key={parte.id} style={styles.tabelaLinha}>
                       <Text style={styles.tabelaTexto}>{parte.titulo}</Text>
@@ -179,9 +184,10 @@ export default function ProgramaCulto({ navigation }) {
           )}
         </>
       )}
+      </ScrollView>
 
       <UsuarioInferior navigation={navigation} />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -191,13 +197,19 @@ function estilosProgramaCulto(cores) {
       flex: 1,
       backgroundColor: cores.FundoDeTela,
     },
+    conteudoScroll: {
+      flex: 1,
+    },
+    conteudo: {
+      paddingBottom: 16,
+    },
     topo: {
       backgroundColor: cores.Barras,
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: 30,
-      borderBottomLeftRadius: 20,
-      borderBottomRightRadius: 20,
+      paddingVertical: 22,
+      borderBottomLeftRadius: 18,
+      borderBottomRightRadius: 18,
     },
     logo: {
       width: 50,
@@ -206,41 +218,45 @@ function estilosProgramaCulto(cores) {
       marginBottom: 10,
     },
     titulo: {
-      fontSize: 16,
+      fontSize: 20,
       fontWeight: "bold",
       color: cores.IconesPadrao,
     },
     escalaTexto: {
       marginTop: 20,
-      marginLeft: 15,
-      fontSize: 14,
-      fontWeight: "500",
+      marginHorizontal: 16,
+      fontSize: 16,
+      fontWeight: "700",
       color: cores.Texto,
     },
     tabela: {
       marginTop: 10,
-      marginHorizontal: 10,
-      borderRadius: 8,
+      marginHorizontal: 14,
+      borderRadius: 14,
       overflow: "hidden",
       backgroundColor: cores.FundoTabela,
+      borderWidth: 1,
+      borderColor: cores.ListasBordas,
     },
     tabelaLinhaHeader: {
       flexDirection: "row",
       backgroundColor: cores.Barras,
-      padding: 8,
+      padding: 12,
     },
     tabelaLinha: {
       flexDirection: "row",
-      padding: 8,
+      padding: 12,
       borderBottomWidth: 1,
       borderBottomColor: cores.ListasBordas,
+      alignItems: "flex-start",
     },
     tabelaHeaderTexto: {
       flex: 1,
       fontWeight: "bold",
       color: cores.IconesPadrao,
-      textAlign: "center",
-      fontSize: 12,
+      textAlign: "left",
+      fontSize: 13,
+      lineHeight: 19,
     },
     tabelaTexto: {
       flex: 1,
@@ -254,14 +270,19 @@ function estilosProgramaCulto(cores) {
     descricao: {
       color: cores.Texto,
       fontSize: 11,
-      textAlign: "center",
-      marginTop: 3,
+      textAlign: "left",
+      marginTop: 5,
+      lineHeight: 17,
     },
     semPermissao: {
-      flex: 1,
+      margin: 16,
       justifyContent: "center",
       alignItems: "center",
       padding: 20,
+      borderRadius: 16,
+      backgroundColor: cores.FundoCard,
+      borderWidth: 1,
+      borderColor: cores.ListasBordas,
     },
     textoBloqueado: {
       marginTop: 15,
@@ -270,9 +291,15 @@ function estilosProgramaCulto(cores) {
       color: cores.Texto,
     },
     textoTentar: {
-      marginTop: 12,
       color: cores.IconesTema,
       fontWeight: "bold",
+    },
+    tentarBotao: {
+      marginTop: 12,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      alignItems: "center",
+      justifyContent: "center",
     },
   };
 }

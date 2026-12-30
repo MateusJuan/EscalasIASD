@@ -2,20 +2,38 @@ import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
   ActivityIndicator,
   Modal,
   TextInput,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaskedTextInput } from "react-native-mask-text";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import AdmInferior from "../barras/adminferior";
+import PainelPerfil from "../componentes/PainelPerfil";
+import SeletorTema from "../componentes/SeletorTema";
 import axios from "axios";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCores, useEstilos } from "../estilos/cores";
+import ModalFeedback from "../componentes/ModalFeedback";
+
+function formatarDataNascimento(valor) {
+  const texto = String(valor || "").trim();
+  const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const br = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return br ? `${br[1]}/${br[2]}/${br[3]}` : texto;
+}
+
+function formatarDataNascimentoParaApi(valor) {
+  const br = String(valor || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : valor;
+}
 
 export default function Perfil({ navigation }) {
   const cores = useCores();
@@ -69,7 +87,7 @@ export default function Perfil({ navigation }) {
       setNomeEdit(user.nome || "");
       setEmailEdit(user.email || "");
       setIgrejaEdit(user.igreja || "");
-      setDataNascimentoEdit(user.dataNascimento || "");
+      setDataNascimentoEdit(formatarDataNascimento(user.dataNascimento));
       setSenhaEdit("");
       setConfirmaSenhaEdit("");
       setSenhaVisivel(false);
@@ -115,7 +133,7 @@ export default function Perfil({ navigation }) {
         {
           nome: nomeEdit,
           email: emailEdit,
-          dataNascimento: dataNascimentoEdit,
+          dataNascimento: formatarDataNascimentoParaApi(dataNascimentoEdit),
           igreja: igrejaEdit,
           senha: senhaEdit ? senhaEdit : user.senha,
         }
@@ -161,65 +179,33 @@ const fazerLogout = async () => {
 };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView style={{ width: "100%" }}>
-        <View style={styles.header}>
-          {user?.avatar ? (
-            <Image source={{ uri: user.avatar }} style={styles.avatar} />
-          ) : (
-            <View style={styles.avatarPlaceholder}>
-              <Text style={styles.avatarLetter}>
-                {user?.nome ? user.nome.charAt(0).toUpperCase() : "U"}
-              </Text>
-            </View>
-          )}
-          <Text style={styles.value}>{user?.nome || "Nome não informado"}</Text>
-        </View>
-        {/*Email Usuario*/}
-        <View style={styles.infoItem}>
-          <MaterialIcons name="email" size={24} color={cores.IconesTema} />
-          <Text style={styles.infoText}>
-            Email: {user?.email || "Email não informado"}
-          </Text>
-        </View>
-        <View style={styles.infoContainer}>
-          {/* Data de nascimento */}
-          <View style={styles.infoItem}>
-            <MaterialIcons name="cake" size={24} color={cores.IconesTema} />
-            <Text style={styles.infoText}>
-              Data de Nascimento: {user?.dataNascimento || "Não informado"}
-            </Text>
-          </View>
-
-          {/* Igreja */}
-          <View style={styles.infoItem}>
-            <MaterialIcons name="church" size={24} color={cores.IconesTema} />
-            <Text style={styles.infoText}>
-              Igreja: {user?.igreja || "Igreja não informada"}
-            </Text>
-          </View>
-          {/* Ministério */}
-          <View style={styles.infoItem}>
-            <MaterialIcons name="people" size={24} color={cores.IconesTema} />
-            <Text style={styles.infoText}>
-              Ministério: {user?.ministerio || "Ministério não informado"}
-            </Text>
-          </View>
-        </View>
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <ScrollView style={styles.profileScroll} contentContainerStyle={styles.conteudo} showsVerticalScrollIndicator={false}>
+        <Text style={styles.tituloPagina}>Meu perfil</Text>
+        <Text style={styles.subtituloPagina}>Sua conta no EscalasIASD</Text>
+        <PainelPerfil
+          nome={user?.nome}
+          avatar={user?.avatar}
+          email={user?.email}
+          dataNascimento={formatarDataNascimento(user?.dataNascimento)}
+          igreja={user?.igreja}
+          ministerio={user?.ministerio}
+        />
+        <SeletorTema />
 
         <TouchableOpacity style={styles.botaoEditar} onPress={abrirModalEdicao}>
-          <MaterialIcons name="edit" size={20} color={cores.IconesPadrao} />
+          <MaterialCommunityIcons name="account-edit" size={20} color={cores.IconesPadrao} />
           <Text style={styles.botaoTexto}>Editar Conta</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <MaterialIcons name="logout" size={20} color={cores.IconesPadrao} />
+          <MaterialCommunityIcons name="logout" size={20} color={cores.IconesTema} />
           <Text style={styles.logoutText}>Sair</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.botaoExcluir} onPress={excluirConta}>
-          <MaterialIcons name="delete" size={20} color={cores.IconesPadrao} />
-          <Text style={styles.botaoTexto}>Excluir Conta</Text>
+          <MaterialCommunityIcons name="delete-outline" size={20} color={cores.ModalErro} />
+          <Text style={styles.deleteText}>Excluir conta</Text>
         </TouchableOpacity>
         {/*<Text
           style={styles.rodapeTexto}
@@ -232,11 +218,15 @@ const fazerLogout = async () => {
       </ScrollView>
 
       {/* Modal de edição */}
-      <Modal visible={modalVisible} animationType="slide" transparent>
+      <Modal visible={modalVisible} animationType="fade" transparent statusBarTranslucent onRequestClose={() => setModalVisible(false)}>
         <View style={styles.modalBackground}>
+          <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <View style={styles.modalContainer}>
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.modalTitle}>Editar Conta</Text>
+            <ScrollView contentContainerStyle={styles.modalConteudo} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <View style={styles.modalHeading}>
+                <Text style={styles.modalTitle}>Editar conta</Text>
+                <Text style={styles.modalSubtitle}>Atualize seus dados e salve as alterações.</Text>
+              </View>
 
               <Text style={styles.label}>Nome</Text>
               <TextInput style={styles.input} value={nomeEdit} onChangeText={setNomeEdit} />
@@ -260,12 +250,15 @@ const fazerLogout = async () => {
               />
 
               <Text style={styles.label}>Data de Nascimento</Text>
-              <TextInput
+              <MaskedTextInput
+                mask="99/99/9999"
                 style={styles.input}
                 value={dataNascimentoEdit}
                 onChangeText={setDataNascimentoEdit}
                 placeholder="DD/MM/AAAA"
                 placeholderTextColor={cores.InputPlaceholder}
+                keyboardType="numeric"
+                maxLength={10}
               />
 
               <Text style={styles.label}>Nova Senha</Text>
@@ -278,7 +271,9 @@ const fazerLogout = async () => {
                   secureTextEntry={!senhaVisivel}
                 />
                 <TouchableOpacity onPress={() => setSenhaVisivel(!senhaVisivel)}>
-                  <Feather name={senhaVisivel ? "eye" : "eye-off"} size={20} color={cores.Icones} />
+                  <View style={styles.olhoBotao}>
+                    <Feather name={senhaVisivel ? "eye" : "eye-off"} size={20} color={cores.Icones} />
+                  </View>
                 </TouchableOpacity>
               </View>
 
@@ -292,7 +287,9 @@ const fazerLogout = async () => {
                   secureTextEntry={!confirmaSenhaVisivel}
                 />
                 <TouchableOpacity onPress={() => setConfirmaSenhaVisivel(!confirmaSenhaVisivel)}>
-                  <Feather name={confirmaSenhaVisivel ? "eye" : "eye-off"} size={20} color={cores.Icones} />
+                  <View style={styles.olhoBotao}>
+                    <Feather name={confirmaSenhaVisivel ? "eye" : "eye-off"} size={20} color={cores.Icones} />
+                  </View>
                 </TouchableOpacity>
               </View>
 
@@ -304,14 +301,15 @@ const fazerLogout = async () => {
                   <Text style={styles.modalButtonText}>Salvar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.modalButton, { backgroundColor: "#999" }]}
+                  style={[styles.modalButton, styles.modalButtonSecondary]}
                   onPress={() => setModalVisible(false)}
                 >
-                  <Text style={styles.modalButtonText}>Cancelar</Text>
+                  <Text style={styles.modalButtonTextSecondary}>Cancelar</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>
           </View>
+          </KeyboardAvoidingView>
         </View>
       </Modal>
 
@@ -331,10 +329,10 @@ const fazerLogout = async () => {
                 <Text style={styles.modalButtonText}>Sair</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: "#999" }]}
+                style={[styles.modalButton, styles.modalButtonSecondary]}
                 onPress={() => setConfirmarSair(false)}
               >
-                <Text style={styles.modalButtonText}>Cancelar</Text>
+                <Text style={styles.modalButtonTextSecondary}>Cancelar</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -351,7 +349,7 @@ const fazerLogout = async () => {
             </Text>
             <View style={styles.modalButtons}>
               <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: "#a32e2e" }]}
+                style={[styles.modalButton, { backgroundColor: cores.ModalErro }]}
                 onPress={async () => {
                   try {
                     await axios.delete(
@@ -372,33 +370,18 @@ const fazerLogout = async () => {
                 <Text style={styles.modalButtonText}>Excluir</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: "#999" }]}
+                style={[styles.modalButton, styles.modalButtonSecondary]}
                 onPress={() => setConfirmarExcluir(false)}
               >
-                <Text style={styles.modalButtonText}>Cancelar</Text>
+                <Text style={styles.modalButtonTextSecondary}>Cancelar</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* Modal de sucesso */}
-      <Modal transparent visible={modalSucesso} animationType="fade">
-        <View style={styles.modalBackground}>
-          <View style={[styles.modalContainer, { backgroundColor: "#4BB543" }]}>
-            <Text style={styles.modalTexto}>{erroMensagem}</Text>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal de erro */}
-      <Modal transparent visible={modalErro} animationType="fade">
-        <View style={styles.modalBackground}>
-          <View style={[styles.modalContainer, { backgroundColor: "#FF4C4C" }]}>
-            <Text style={styles.modalTexto}>{erroMensagem}</Text>
-          </View>
-        </View>
-      </Modal>
+      <ModalFeedback visible={modalSucesso} tipo="sucesso" mensagem={erroMensagem} />
+      <ModalFeedback visible={modalErro} mensagem={erroMensagem} />
 
       <AdmInferior navigation={navigation} />
     </SafeAreaView>
@@ -410,121 +393,124 @@ function estilosPerfil(cores) {
   container: {
     flex: 1,
     backgroundColor: cores.FundoDeTela,
-    paddingHorizontal: 20,
-    paddingTop: 40,
     alignItems: "center",
-    paddingBottom: 80,
+    paddingTop: 12,
   },
-  header: {
-    alignItems: "center",
-    marginBottom: 40,
+  conteudo: {
+    paddingHorizontal: 18,
+    paddingTop: 4,
+    paddingBottom: 24,
   },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: cores.ListasBordas,
-  },
-  avatarPlaceholder: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: cores.Barras,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  avatarLetter: {
-    color: cores.IconesPadrao,
-    fontSize: 50,
-    fontWeight: "bold",
-  },
-  value: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: cores.Titulo,
-    marginTop: 10,
-  },
-  email: {
-    fontSize: 16,
-    color: cores.TextoSecundario,
-    marginTop: 5,
-  },
-  infoContainer: {
+  profileScroll: {
+    flex: 1,
     width: "100%",
-    marginBottom: 30,
   },
-  infoItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 15,
+  tituloPagina: {
+    color: cores.Titulo,
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: "800",
   },
-  infoText: {
-    marginLeft: 10,
-    fontSize: 16,
-    color: cores.Texto,
+  subtituloPagina: {
+    color: cores.TextoSecundario,
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 16,
   },
   botaoEditar: {
-    backgroundColor: cores.Barras,
-    paddingVertical: 12,
-    borderRadius: 30,
+    backgroundColor: cores.BotaoPadrao,
+    width: "100%",
+    minHeight: 54,
+    paddingVertical: 13,
+    borderRadius: 14,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
     gap: 10,
+    elevation: 2,
   },
   botaoExcluir: {
-    backgroundColor: "#a32e2e",
+    backgroundColor: cores.FundoCard,
+    minHeight: 50,
     paddingVertical: 12,
-    borderRadius: 30,
+    borderRadius: 14,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 15,
+    marginTop: 10,
     gap: 10,
     width: "100%",
+    borderWidth: 1,
+    borderColor: cores.ModalErro,
   },
   botaoTexto: {
     color: cores.BotaoTexto,
-    fontSize: 16,
-    fontWeight: "bold",
-    marginLeft: 10,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  deleteText: {
+    color: cores.ModalErro,
+    fontSize: 14,
+    fontWeight: "700",
   },
   logoutButton: {
     flexDirection: "row",
-    backgroundColor: cores.Barras,
+    backgroundColor: cores.FundoCard,
+    minHeight: 50,
     paddingVertical: 12,
-    paddingHorizontal: 30,
-    borderRadius: 30,
+    paddingHorizontal: 20,
+    borderRadius: 14,
     alignItems: "center",
     width: "100%",
     justifyContent: "center",
-    marginTop: 10,
+    marginTop: 9,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: cores.InputBorda,
   },
   logoutText: {
-    color: cores.BotaoTexto,
-    fontSize: 16,
-    marginLeft: 10,
-    fontWeight: "bold",
+    color: cores.Titulo,
+    fontSize: 14,
+    fontWeight: "700",
   },
   modalBackground: {
     flex: 1,
     backgroundColor: cores.ModalFundo,
     justifyContent: "center",
-    paddingHorizontal: 20,
+    alignItems: "center",
+    padding: 24,
+  },
+  modalKeyboard: {
+    width: "100%",
+    maxWidth: 500,
+    maxHeight: "90%",
+    justifyContent: "center",
   },
   modalContainer: {
+    width: "100%",
     backgroundColor: cores.ModalContainer,
-    borderRadius: 20,
-    padding: 20,
+    borderRadius: 22,
+    padding: 22,
     maxHeight: "90%",
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
+  },
+  modalConteudo: {
+    paddingBottom: 4,
+  },
+  modalHeading: {
+    marginBottom: 12,
   },
   modalTitle: {
-    fontSize: 22,
-    fontWeight: "bold",
-    marginBottom: 15,
+    fontSize: 21,
+    fontWeight: "700",
     color: cores.Titulo,
-    textAlign: "center",
+  },
+  modalSubtitle: {
+    marginTop: 5,
+    color: cores.TextoSecundario,
+    fontSize: 13,
+    lineHeight: 18,
   },
   label: {
     fontSize: 14,
@@ -532,9 +518,10 @@ function estilosPerfil(cores) {
     marginTop: 10,
   },
   input: {
+    minHeight: 48,
     borderWidth: 1,
     borderColor: cores.InputBorda,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 15,
     paddingVertical: 10,
     fontSize: 16,
@@ -543,11 +530,12 @@ function estilosPerfil(cores) {
     marginTop: 5,
   },
   inputSenhaContainer: {
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
     borderColor: cores.InputBorda,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 15,
     marginTop: 5,
     backgroundColor: cores.FundoInput,
@@ -558,6 +546,12 @@ function estilosPerfil(cores) {
     fontSize: 16,
     color: cores.InputTexto,
   },
+  olhoBotao: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   modalButtons: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -565,21 +559,27 @@ function estilosPerfil(cores) {
   },
   modalButton: {
     flex: 1,
-    marginHorizontal: 10,
-    paddingVertical: 14,
-    borderRadius: 15,
+    minHeight: 48,
+    marginHorizontal: 5,
+    paddingVertical: 12,
+    borderRadius: 12,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  modalButtonSecondary: {
+    backgroundColor: cores.FundoInput,
+    borderWidth: 1,
+    borderColor: cores.InputBorda,
   },
   modalButtonText: {
     color: cores.BotaoTexto,
     fontWeight: "bold",
     fontSize: 16,
   },
-  modalTexto: {
-    fontSize: 18,
+  modalButtonTextSecondary: {
+    color: cores.Titulo,
     fontWeight: "bold",
-    color: cores.BotaoTexto,
-    textAlign: "center",
+    fontSize: 16,
   },
   rodapeTexto: {
     fontSize: 14,

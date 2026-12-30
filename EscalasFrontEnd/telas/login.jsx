@@ -5,13 +5,17 @@ import {
   TouchableOpacity,
   View,
   Animated,
-  Modal,
+  Image,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import axios from "axios";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCores, useEstilos } from "./estilos/cores";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ModalFeedback from "./componentes/ModalFeedback";
 
 export default function Login({ navigation }) {
   const cores = useCores();
@@ -105,6 +109,17 @@ export default function Login({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.teclado}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+      <ScrollView
+        contentContainerStyle={styles.conteudo}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+      <View style={styles.formulario}>
+      <Image source={require("../img/Logo Circular.png")} style={styles.logo} resizeMode="contain" />
       <Text style={styles.titulo}>Login</Text>
       <Text style={styles.subtitulo}>Faça login para acessar o aplicativo</Text>
 
@@ -131,6 +146,7 @@ export default function Login({ navigation }) {
         />
         <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
           <TouchableOpacity
+            style={styles.olhoBotao}
             onPress={() => {
               setSenhaVisivel(!senhaVisivel);
               animarBotao();
@@ -159,24 +175,16 @@ export default function Login({ navigation }) {
       <TouchableOpacity onPress={() => navigation.navigate("CriarConta")}>
         <Text style={styles.criarConta}>CRIAR CONTA</Text>
       </TouchableOpacity>
+      </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
 
-      {/* Modal de sucesso */}
-      <Modal transparent visible={modalSucesso} animationType="fade">
-        <View style={styles.modalFundo}>
-          <View style={[styles.modalContainer, { backgroundColor: cores.ModalSucesso }]}>
-            <Text style={styles.modalTexto}>Bem-vindo(a), {usuarioNome}!</Text>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal de erro */}
-      <Modal transparent visible={modalErro} animationType="fade">
-        <View style={styles.modalFundo}>
-          <View style={[styles.modalContainer, { backgroundColor: cores.ModalErro }]}>
-            <Text style={styles.modalTexto}>{erroMensagem}</Text>
-          </View>
-        </View>
-      </Modal>
+      <ModalFeedback
+        visible={modalSucesso}
+        tipo="sucesso"
+        mensagem={`Bem-vindo(a), ${usuarioNome}!`}
+      />
+      <ModalFeedback visible={modalErro} mensagem={erroMensagem} />
     </SafeAreaView>
   );
 }
@@ -186,38 +194,66 @@ function estilosLogin(cores) {
   container: {
     flex: 1,
     backgroundColor: cores.FundoDeTela,
-    alignItems: "center",
+  },
+  teclado: {
+    flex: 1,
+  },
+  conteudo: {
+    flexGrow: 1,
     justifyContent: "center",
-    paddingHorizontal: 30,
+    paddingHorizontal: 24,
+    paddingVertical: 24,
+  },
+  formulario: {
+    width: "100%",
+    maxWidth: 440,
+    alignSelf: "center",
+    backgroundColor: cores.FundoCard,
+    borderRadius: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
+  },
+  logo: {
+    width: 76,
+    height: 76,
+    alignSelf: "center",
+    marginBottom: 18,
+    borderRadius: 38,
   },
   titulo: {
-    fontSize: 28,
+    fontSize: 29,
     fontWeight: "bold",
     color: cores.Titulo,
-    marginBottom: 5,
+    marginBottom: 6,
+    textAlign: "center",
   },
   subtitulo: {
     fontSize: 14,
     color: cores.Subtitulo,
-    marginBottom: 30,
+    marginBottom: 26,
     textAlign: "center",
   },
   label: {
     alignSelf: "flex-start",
     fontSize: 12,
-    color: cores.InputPlaceholder,
-    marginBottom: 5,
+    fontWeight: "700",
+    letterSpacing: 0.7,
+    color: cores.TextoSecundario,
+    marginBottom: 7,
   },
   input: {
     borderWidth: 1,
     width: "100%",
-    backgroundColor: cores.FundoDeTela,
+    backgroundColor: cores.FundoInput,
     borderColor: cores.InputBorda,
     paddingHorizontal: 15,
+    minHeight: 52,
     paddingVertical: 12,
-    marginBottom: 20,
+    marginBottom: 18,
     fontSize: 15,
-    borderRadius: 20,
+    borderRadius: 14,
     color: cores.Titulo,
   },
   senhaContainer: {
@@ -225,11 +261,12 @@ function estilosLogin(cores) {
     width: "100%",
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: cores.FundoDeTela,
+    backgroundColor: cores.FundoInput,
     borderColor: cores.InputBorda,
     paddingHorizontal: 15,
-    marginBottom: 20,
-    borderRadius: 20,
+    minHeight: 52,
+    marginBottom: 18,
+    borderRadius: 14,
   },
   senhaInput: {
     flex: 1,
@@ -237,15 +274,24 @@ function estilosLogin(cores) {
     paddingVertical: 12,
     color: cores.Titulo,
   },
+  olhoBotao: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   esqueciSenha: {
-    fontSize: 11,
-    color: cores.Subtitulo,
-    marginBottom: 25,
+    fontSize: 12,
+    fontWeight: "700",
+    color: cores.BotaoPadrao,
+    marginBottom: 22,
+    paddingVertical: 6,
   },
   botao: {
     backgroundColor: cores.BotaoPadrao,
+    minHeight: 52,
     padding: 15,
-    borderRadius: 20,
+    borderRadius: 14,
     width: "100%",
     alignItems: "center",
   },
@@ -255,29 +301,12 @@ function estilosLogin(cores) {
     fontSize: 16,
   },
   criarConta: {
-    marginTop: 20,
+    marginTop: 18,
+    paddingVertical: 10,
     fontSize: 13,
     color: cores.Titulo,
     fontWeight: "500",
     letterSpacing: 1,
-  },
-  modalFundo: {
-    flex: 1,
-    backgroundColor: cores.ModalFundo,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalContainer: {
-    width: "80%",
-    padding: 20,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  modalTexto: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: cores.BotaoTexto,
-    textAlign: "center",
   },
   };
 }

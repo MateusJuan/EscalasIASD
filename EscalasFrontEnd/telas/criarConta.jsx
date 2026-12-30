@@ -4,14 +4,18 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  Modal,
   FlatList,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Image,
 } from "react-native";
 import { MaskedTextInput } from "react-native-mask-text";
 import axios from "axios";
 import { Feather } from "@expo/vector-icons";
 import { useCores, useEstilos } from "./estilos/cores";
 import { SafeAreaView } from "react-native-safe-area-context";
+import ModalFeedback from "./componentes/ModalFeedback";
 
 export default function CriarConta({ navigation }) {
   const cores = useCores();
@@ -170,6 +174,16 @@ const [igrejaSelecionada, setIgrejaSelecionada] = useState(null);
 
   return (
     <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.teclado}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
+      <ScrollView
+        contentContainerStyle={styles.conteudo}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+      <View style={styles.formulario}>
       <TouchableOpacity
         style={styles.voltarBotao}
         onPress={() => navigation.goBack()}
@@ -177,6 +191,7 @@ const [igrejaSelecionada, setIgrejaSelecionada] = useState(null);
         <Feather name="arrow-left" size={24} color={cores.Titulo} />
       </TouchableOpacity>
 
+      <Image source={require("../img/Logo Circular.png")} style={styles.logo} resizeMode="contain" />
       <Text style={styles.titulo}>Criar Uma Nova Conta</Text>
 
       <Text style={styles.label}>NOME</Text>
@@ -310,25 +325,17 @@ const [igrejaSelecionada, setIgrejaSelecionada] = useState(null);
         {carregando ? "ENVIANDO..." : "ENVIAR"}
       </Text>
     </TouchableOpacity>
+      </View>
+      </ScrollView>
+      </KeyboardAvoidingView>
 
 
-      {/* Modal de sucesso */}
-      <Modal transparent visible={modalSucesso} animationType="fade">
-        <View style={styles.modalFundo}>
-          <View style={[styles.modalContainer, { backgroundColor: cores.ModalSucesso }]}>
-            <Text style={styles.modalTexto}>Conta criada com sucesso!</Text>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal de erro */}
-      <Modal transparent visible={modalErro} animationType="fade">
-        <View style={styles.modalFundo}>
-          <View style={[styles.modalContainer, { backgroundColor: cores.ModalErro}]}>
-            <Text style={styles.modalTexto}>{erroMensagem}</Text>
-          </View>
-        </View>
-      </Modal>
+      <ModalFeedback
+        visible={modalSucesso}
+        tipo="sucesso"
+        mensagem="Conta criada com sucesso!"
+      />
+      <ModalFeedback visible={modalErro} mensagem={erroMensagem} />
     </SafeAreaView>
   );
 }
@@ -337,46 +344,77 @@ function estilosCriarConta(cores) {
   return {
   voltarBotao: {
     position: "absolute",
-    top: 10,
-    left: 10,
+    top: 2,
+    left: 0,
     zIndex: 10,
-    padding: 5,
+    padding: 8,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: "center",
   },
   container: {
     flex: 1,
-    paddingHorizontal: 20,
-    justifyContent: "center",
     backgroundColor: cores.FundoDeTela,
+  },
+  teclado: {
+    flex: 1,
+  },
+  conteudo: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+  },
+  formulario: {
+    width: "100%",
+    maxWidth: 500,
+    alignSelf: "center",
+    backgroundColor: cores.FundoCard,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  logo: {
+    width: 64,
+    height: 64,
+    alignSelf: "center",
+    marginBottom: 12,
+    borderRadius: 32,
   },
   titulo: {
     fontSize: 24,
     fontWeight: "bold",
     textAlign: "center",
-    marginBottom: 30,
+    marginBottom: 22,
     color: cores.Titulo,
   },
   label: {
     fontSize: 12,
-    marginBottom: 5,
-    color: cores.InputPlaceholder,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+    marginBottom: 6,
+    color: cores.TextoSecundario,
   },
   input: {
     borderWidth: 1,
     borderColor: cores.InputBorda,
     backgroundColor: cores.FundoInput,
-    padding: 10,
-    marginBottom: 10,
+    paddingHorizontal: 14,
+    minHeight: 50,
+    marginBottom: 13,
     fontSize: 16,
-    borderRadius: 20,
+    borderRadius: 13,
     color: cores.InputTexto,
   },
   listaSugestoes: {
-    maxHeight: 100,
+    maxHeight: 140,
     backgroundColor: cores.FundoCard,
     borderWidth: 1,
     borderColor: cores.InputBorda,
-    marginBottom: 15,
-    borderRadius: 20,
+    marginBottom: 12,
+    borderRadius: 13,
   },
   itemSugestao: {
     padding: 10,
@@ -392,7 +430,7 @@ function estilosCriarConta(cores) {
     borderWidth: 1,
     borderColor: cores.InputBorda,
     backgroundColor: cores.FundoInput,
-    borderRadius: 20,
+    borderRadius: 13,
     paddingRight: 10,
     marginBottom: 15,
   },
@@ -403,36 +441,24 @@ function estilosCriarConta(cores) {
     color: cores.InputTexto,
   },
   olhoBotao: {
-    paddingHorizontal: 5,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   botao: {
     backgroundColor: cores.BotaoPadrao,
+    minHeight: 52,
     padding: 15,
-    borderRadius: 20,
+    borderRadius: 14,
     alignItems: "center",
+    justifyContent: "center",
+    marginTop: 8,
   },
   botaoTexto: {
     color: cores.BotaoTexto,
     fontWeight: "bold",
     fontSize: 16,
-  },
-  modalFundo: {
-    flex: 1,
-    backgroundColor: cores.ModalFundo,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalContainer: {
-    width: "80%",
-    padding: 20,
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  modalTexto: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: cores.BotaoTexto,
-    textAlign: "center",
   },
   };
 }

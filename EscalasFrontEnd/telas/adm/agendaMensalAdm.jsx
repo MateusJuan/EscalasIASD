@@ -8,12 +8,15 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import AdmInferior from "../barras/adminferior";
+import CartaoProximaEscala from "../componentes/CartaoProximaEscala";
+import TabelaEscalas from "../componentes/TabelaEscalas";
 import { gerarPdfEscala } from "../utils/gerarPdfEscala";
 import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos } from "../estilos/cores";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const API_URL = "https://agendas-escalas-iasd-backend.onrender.com/api";
 
@@ -46,14 +49,16 @@ function nomeDoMes(data) {
     .replace(/^./, (letra) => letra.toLocaleUpperCase("pt-BR"));
 }
 
-function nomeDoDia(data) {
-  return data
-    .toLocaleDateString("pt-BR", { weekday: "long" })
-    .replace(/^./, (letra) => letra.toLocaleUpperCase("pt-BR"));
-}
-
 function textoMinisterio(valor) {
   return String(valor || "").trim();
+}
+
+function normalizarFiltro(valor) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLocaleLowerCase("pt-BR");
 }
 
 export default function AgendaMensalAdm({ navigation }) {
@@ -102,11 +107,17 @@ export default function AgendaMensalAdm({ navigation }) {
 
   const escalasDaIgreja = useMemo(() => {
     if (!user?.igreja) return [];
-    const igreja = String(user.igreja).trim().toLocaleLowerCase("pt-BR");
+    const igreja = normalizarFiltro(user.igreja);
     return (escalas || []).filter(
-      (escala) => String(escala.igreja || "").trim().toLocaleLowerCase("pt-BR") === igreja
+      (escala) => normalizarFiltro(escala.igreja) === igreja
     );
   }, [escalas, user]);
+
+  const escalasDoMinisterio = useMemo(() => {
+    const ministerio = normalizarFiltro(user?.ministerio);
+    if (!ministerio) return [];
+    return escalasDaIgreja.filter((escala) => normalizarFiltro(escala.ministerio) === ministerio);
+  }, [escalasDaIgreja, user?.ministerio]);
 
   const ministerios = useMemo(() => {
     const unicos = new Map();
@@ -144,11 +155,11 @@ export default function AgendaMensalAdm({ navigation }) {
   const anoAtual = hoje.getFullYear();
   hoje.setHours(0, 0, 0, 0);
 
-  const escalasMes = escalasDaIgreja
+  const escalasMes = escalasDoMinisterio
     .filter((escala) => escala.data.getMonth() === mesAtual && escala.data.getFullYear() === anoAtual)
     .sort((a, b) => a.data - b.data || String(a.pessoa_nome).localeCompare(String(b.pessoa_nome), "pt-BR"));
 
-  const proxima = escalasDaIgreja
+  const proxima = escalasDoMinisterio
     .filter((escala) => escala.data >= hoje)
     .sort((a, b) => a.data - b.data)[0] || null;
 
@@ -229,89 +240,29 @@ export default function AgendaMensalAdm({ navigation }) {
 
   if (escalas === null) {
     return (
-      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+      <SafeAreaView style={[styles.container, { justifyContent: "center", alignItems: "center" }]} edges={["top"]}>
         <ActivityIndicator size="large" color={cores.BotaoPadrao} />
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: cores.FundoDeTela }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: cores.FundoDeTela }} edges={["top"]}>
       <View style={styles.container}>
         <View style={styles.cabecalhoPagina}>
-          <Text style={styles.tituloPagina}>Escala Mensal da Igreja</Text>
+          <Text style={styles.tituloPagina}>Escala Mensal do Ministério</Text>
           <TouchableOpacity onPress={abrirExportacao} style={styles.iconePdf}>
-            <MaterialIcons name="picture-as-pdf" size={24} color={cores.IconesTema} />
+            <MaterialCommunityIcons name="file-pdf-box" size={25} color={cores.IconesTema} />
           </TouchableOpacity>
         </View>
 
         <View style={styles.cardContainer}>
-          <View style={styles.card}>
-            <View style={styles.cardItem}>
-              <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao} />
-              <View style={styles.cardItemText}>
-                <Text style={styles.cardTitle}>Dia da Semana</Text>
-                <Text style={styles.cardDate}>
-                  {proxima ? nomeDoDia(proxima.data) : "-"}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.cardItem}>
-              <MaterialIcons name="calendar-month" size={24} color={cores.IconesPadrao} />
-              <View style={styles.cardItemText}>
-                <Text style={styles.cardTitle}>Data</Text>
-                <Text style={styles.cardDate}>
-                  {proxima ? proxima.data.toLocaleDateString("pt-BR") : "-"}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.cardItem}>
-              <MaterialIcons name="church" size={24} color={cores.IconesPadrao} />
-              <View style={styles.cardItemText}>
-                <Text style={styles.cardTitle}>Ministério</Text>
-                <Text style={styles.cardDate}>{proxima ? proxima.ministerio : "-"}</Text>
-              </View>
-            </View>
-
-            <View style={styles.cardItem}>
-              <MaterialIcons name="person" size={24} color={cores.IconesPadrao} />
-              <View style={styles.cardItemText}>
-                <Text style={styles.cardTitle}>Nome</Text>
-                <Text style={styles.cardDate}>{proxima ? proxima.pessoa_nome : "-"}</Text>
-              </View>
-            </View>
-          </View>
+          <CartaoProximaEscala escala={proxima} />
         </View>
 
+        <Text style={styles.listaTitulo}>Escalas deste mês</Text>
         <View style={styles.tabelaWrapper}>
-          <ScrollView>
-            <View style={styles.tabelaLinhaHeader}>
-              <Text style={styles.tabelaHeaderTexto}>DIA</Text>
-              <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
-              <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
-              <Text style={styles.tabelaHeaderTexto}>NOME</Text>
-            </View>
-
-            {escalasMes.length === 0 ? (
-              <Text style={styles.textoVazio}>Nenhuma escala encontrada.</Text>
-            ) : (
-              escalasMes.map((item, index) => {
-                const mes = item.data.toLocaleDateString("pt-BR", { month: "long" });
-                const dia = item.data.getDate();
-                const diaSemana = nomeDoDia(item.data);
-                return (
-                  <View key={item.id || index} style={styles.tabelaLinha}>
-                    <Text style={styles.tabelaTexto}>{diaSemana}</Text>
-                    <Text style={styles.tabelaTexto}>{dia} / {mes}</Text>
-                    <Text style={styles.tabelaTexto}>{item.ministerio}</Text>
-                    <Text style={styles.tabelaTexto}>{item.pessoa_nome}</Text>
-                  </View>
-                );
-              })
-            )}
-          </ScrollView>
+          <TabelaEscalas escalas={escalasMes} rolagemInterna />
         </View>
       </View>
 
@@ -330,8 +281,8 @@ export default function AgendaMensalAdm({ navigation }) {
                   {user?.tipo === "developer" ? "Escolha o ministério e o mês." : "Escolha o mês da escala do seu ministério."}
                 </Text>
               </View>
-              <TouchableOpacity style={styles.fecharModal} onPress={() => setModalPdf(false)}>
-                <MaterialIcons name="close" size={21} color={cores.Texto} />
+              <TouchableOpacity style={styles.fecharModal} onPress={() => setModalPdf(false)} accessibilityRole="button" accessibilityLabel="Fechar">
+                <MaterialCommunityIcons name="close" size={21} color={cores.Texto} />
               </TouchableOpacity>
             </View>
 
@@ -361,7 +312,7 @@ export default function AgendaMensalAdm({ navigation }) {
               </>
             ) : (
               <View style={styles.resumoPdf}>
-                <MaterialIcons name="groups" size={19} color={cores.BotaoPadrao} />
+                <MaterialCommunityIcons name="account-group-outline" size={19} color={cores.BotaoPadrao} />
                 <Text style={styles.resumoPdfTexto}>{user?.ministerio || "Ministério não informado"}</Text>
               </View>
             )}
@@ -389,7 +340,7 @@ export default function AgendaMensalAdm({ navigation }) {
             )}
 
             <View style={styles.resumoPdf}>
-              <MaterialIcons name="people-alt" size={19} color={cores.BotaoPadrao} />
+              <MaterialCommunityIcons name="account-multiple" size={19} color={cores.BotaoPadrao} />
               <Text style={styles.resumoPdfTexto}>
                 {escalasParaPdf.length} {escalasParaPdf.length === 1 ? "pessoa escalada" : "pessoas escaladas"}
               </Text>
@@ -404,7 +355,7 @@ export default function AgendaMensalAdm({ navigation }) {
                 <ActivityIndicator color={cores.BotaoTexto} />
               ) : (
                 <>
-                  <MaterialIcons name="picture-as-pdf" size={19} color={cores.BotaoTexto} />
+                  <MaterialCommunityIcons name="file-pdf-box" size={19} color={cores.BotaoTexto} />
                   <Text style={styles.botaoGerarTexto}>Gerar e compartilhar PDF</Text>
                 </>
               )}
@@ -417,7 +368,7 @@ export default function AgendaMensalAdm({ navigation }) {
       </Modal>
 
       <AdmInferior navigation={navigation} route={{ params: { user } }} />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -427,8 +378,9 @@ function estilosAgenda(cores) {
       flex: 1,
       backgroundColor: cores.FundoDeTela,
       alignItems: "center",
-      paddingHorizontal: 10,
-      paddingTop: 20,
+      paddingHorizontal: 16,
+      paddingTop: 18,
+      paddingBottom: 12,
     },
     carregando: {
       flex: 1,
@@ -457,8 +409,8 @@ function estilosAgenda(cores) {
       paddingRight: 10,
     },
     tituloPagina: {
-      fontSize: 16,
-      fontWeight: "600",
+      fontSize: 21,
+      fontWeight: "800",
       color: cores.Titulo,
       textAlign: "center",
     },
@@ -472,86 +424,27 @@ function estilosAgenda(cores) {
     iconePdf: {
       position: "absolute",
       right: 4,
-      padding: 3,
+      minWidth: 44,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
     },
     tabelaWrapper: {
       flex: 1,
       width: "100%",
       marginTop: 20,
-      borderWidth: 1,
-      borderColor: cores.ListasBordas,
-      borderRadius: 10,
-      overflow: "hidden",
-      backgroundColor: cores.FundoTabela,
+      minHeight: 160,
     },
-    tabelaLinhaHeader: {
-      flexDirection: "row",
-      justifyContent: "space-around",
-      backgroundColor: cores.Barras,
-      paddingVertical: 8,
-    },
-    tabelaHeaderTexto: {
-      color: cores.IconesPadrao,
-      fontWeight: "bold",
-      fontSize: 12,
-      textAlign: "center",
-      flex: 1,
-    },
-    tabelaLinha: {
-      flexDirection: "row",
-      justifyContent: "space-around",
-      paddingVertical: 6,
-      borderBottomWidth: 1,
-      borderColor: cores.ListasBordas,
-    },
-    tabelaTexto: {
-      flex: 1,
-      textAlign: "center",
-      fontSize: 12,
+    listaTitulo: {
+      alignSelf: "flex-start",
+      marginTop: 18,
       color: cores.Titulo,
-    },
-    textoVazio: {
-      textAlign: "center",
-      margin: 10,
-      color: cores.TextoSecundario,
+      fontSize: 17,
+      fontWeight: "800",
     },
     cardContainer: {
       marginTop: 20,
       width: "100%",
-    },
-    card: {
-      backgroundColor: cores.Barras,
-      borderRadius: 20,
-      paddingVertical: 20,
-      paddingHorizontal: 25,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      shadowColor: "#000",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.2,
-      shadowRadius: 6,
-      elevation: 6,
-    },
-    cardItem: {
-      alignItems: "center",
-      justifyContent: "center",
-      flex: 1,
-    },
-    cardItemText: {
-      marginTop: 8,
-      alignItems: "center",
-    },
-    cardTitle: {
-      color: cores.IconesPadrao,
-      fontSize: 12,
-      fontWeight: "500",
-    },
-    cardDate: {
-      color: cores.IconesPadrao,
-      fontSize: 15,
-      fontWeight: "bold",
-      marginTop: 2,
     },
     subtituloPagina: {
       fontSize: 13,
@@ -573,62 +466,6 @@ function estilosAgenda(cores) {
       color: cores.BotaoTexto,
       fontSize: 12,
       fontWeight: "700",
-    },
-    proximaCard: {
-      flexDirection: "row",
-      alignItems: "center",
-      padding: 16,
-      borderRadius: 18,
-      backgroundColor: cores.Barras,
-      marginBottom: 25,
-    },
-    proximaIcone: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      backgroundColor: cores.FundoCard,
-      marginRight: 12,
-    },
-    proximaInfo: {
-      flex: 1,
-    },
-    proximaLabel: {
-      color: "#A9C7C5",
-      fontSize: 9,
-      fontWeight: "800",
-      letterSpacing: 1,
-      marginBottom: 4,
-    },
-    proximaMinisterio: {
-      color: cores.IconesPadrao,
-      fontSize: 15,
-      fontWeight: "700",
-    },
-    proximaPessoa: {
-      color: "#D6E1E5",
-      fontSize: 12,
-      marginTop: 3,
-    },
-    proximaData: {
-      minWidth: 48,
-      alignItems: "center",
-      borderLeftWidth: 1,
-      borderLeftColor: "rgba(255,255,255,0.18)",
-      paddingLeft: 12,
-      marginLeft: 8,
-    },
-    proximaDia: {
-      color: cores.IconesPadrao,
-      fontSize: 22,
-      fontWeight: "800",
-    },
-    proximaDiaSemana: {
-      color: "#A9C7C5",
-      fontSize: 10,
-      textTransform: "uppercase",
-      marginTop: 1,
     },
     sectionHeader: {
       flexDirection: "row",
@@ -748,8 +585,10 @@ function estilosAgenda(cores) {
       width: "100%",
       maxHeight: "88%",
       backgroundColor: cores.ModalContainer,
-      borderRadius: 10,
+      borderRadius: 18,
       padding: 20,
+      borderWidth: 1,
+      borderColor: cores.ListasBordas,
     },
     modalHeader: {
       flexDirection: "row",
@@ -768,7 +607,10 @@ function estilosAgenda(cores) {
       marginTop: 4,
     },
     fecharModal: {
-      padding: 2,
+      minWidth: 44,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
     },
     rotulo: {
       color: cores.Titulo,
@@ -792,8 +634,9 @@ function estilosAgenda(cores) {
     },
     chip: {
       paddingHorizontal: 10,
-      paddingVertical: 7,
-      borderRadius: 5,
+      minHeight: 40,
+      paddingVertical: 9,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: cores.InputBorda,
       backgroundColor: cores.FundoInput,
@@ -830,12 +673,12 @@ function estilosAgenda(cores) {
       fontWeight: "600",
     },
     botaoGerar: {
-      minHeight: 42,
+      minHeight: 50,
       flexDirection: "row",
       gap: 8,
       alignItems: "center",
       justifyContent: "center",
-      borderRadius: 5,
+      borderRadius: 12,
       backgroundColor: cores.BotaoPadrao,
       paddingHorizontal: 15,
     },

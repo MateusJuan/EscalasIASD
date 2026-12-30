@@ -7,14 +7,19 @@ import {
   ActivityIndicator,
   Alert,
   TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import CartaoProximaEscala from "../componentes/CartaoProximaEscala";
+import TabelaEscalas from "../componentes/TabelaEscalas";
 import AdmInferior from "../barras/adminferior";
 import { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos, useTema } from "../estilos/cores";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 function normalizarTexto(valor) {
   return String(valor || "")
@@ -76,13 +81,9 @@ export default function InicioAdm({ navigation, route }) {
     } else return null;
     return data;
   }
-  function onChangeCalendario(event, selectedDate) {
-    if (event.type === "dismissed") {
-      setMostrarCalendario(false);
-      return;
-    }
-
-    const currentDate = selectedDate || dataSelecionada;
+  function onValueCalendario(_event, selectedDate) {
+    if (!selectedDate) return;
+    const currentDate = selectedDate;
     setMostrarCalendario(false);
     setDataSelecionada(currentDate);
 
@@ -273,8 +274,8 @@ export default function InicioAdm({ navigation, route }) {
     }
   }
 
-  if (!user || !user.id) return <View style={styles.container}><Text style={{ marginTop: 50, textAlign: "center", color: cores.Texto }}>Usuário não encontrado. Por favor, faça login novamente.</Text></View>;
-  if (escalas === null) return <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}><ActivityIndicator size="large" color={cores.IconesTema} /></View>;
+  if (!user || !user.id) return <SafeAreaView style={styles.container} edges={["top"]}><Text style={{ marginTop: 50, textAlign: "center", color: cores.Texto }}>Usuário não encontrado. Por favor, faça login novamente.</Text></SafeAreaView>;
+  if (escalas === null) return <SafeAreaView style={[styles.container, { justifyContent: "center", alignItems: "center" }]} edges={["top"]}><ActivityIndicator size="large" color={cores.IconesTema} /></SafeAreaView>;
 
   // === Processamento das escalas do usuário e do mês ===
   const hoje = new Date();
@@ -342,167 +343,92 @@ export default function InicioAdm({ navigation, route }) {
       return data;
     }
 
+  function abrirEdicaoEscala(item) {
+    setEscalaSelecionada(item);
+    setEditarData(item.data.toLocaleDateString("pt-BR"));
+    setEditarMinisterio(item.ministerio);
+    setUsuarioSelecionado(usuarios.find((usuario) => String(usuario.id) === String(item.pessoa_id)));
+    setBuscaUsuario(item.pessoa_nome);
+    setModalEditarVisible(true);
+  }
+
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       {/* TOPO */}
       <View style={styles.topo}>
         <Image source={require("../../img/Logo Circular.png")} style={styles.logo}/>
         <View style={styles.searchContainer}>
-          <MaterialIcons name="search" size={16} color={cores.Icones} style={styles.searchIcon}/>
+          <MaterialCommunityIcons name="magnify" size={19} color={cores.Icones} style={styles.searchIcon}/>
           <TextInput placeholder="Pesquisar ministério ou nome" placeholderTextColor={cores.Icones} style={styles.input} value={search} onChangeText={setSearch}/>
         </View>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 100 }}>
-      {/* PRÓXIMA ESCALA */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.dashboardContent} showsVerticalScrollIndicator={false}>
       <View style={styles.cardContainer}>
-        <View style={styles.card}>
-          <View style={styles.cardItem}>
-            <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao}/>
-            <View style={styles.cardItemText}>
-              <Text style={styles.cardTitle}>Dia da Semana</Text>
-              <Text style={styles.cardDate}>
-                {proxima ? proxima.data.toLocaleDateString("pt-BR", { weekday: "long" }).charAt(0).toUpperCase() + proxima.data.toLocaleDateString("pt-BR", { weekday: "long" }).slice(1) : "-"}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.cardItem}>
-            <MaterialIcons name="calendar-month" size={24} color={cores.IconesPadrao}/>
-            <View style={styles.cardItemText}>
-              <Text style={styles.cardTitle}>Data</Text>
-              <Text style={styles.cardDate}>
-                {proxima ? proxima.data.toLocaleDateString("pt-BR") : "-"}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.cardItem}>
-            <MaterialIcons name="church" size={24} color={cores.IconesPadrao}/>
-            <View style={styles.cardItemText}>
-              <Text style={styles.cardTitle}>Ministério</Text>
-              <Text style={styles.cardDate}>{proxima ? proxima.ministerio : "-"}</Text>
-            </View>
-          </View>
-        </View>
+        <CartaoProximaEscala escala={proxima} />
       </View>
-        {/* MINHA ESCALA MENSAL */}
-        <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
-          <Text style={styles.escalaTexto}>Minha Escala Mensal:</Text>
-        </View>
-        <View style={[styles.tabela, { maxHeight: 200 }]}>
-          <View style={styles.tabelaLinhaHeader}>
-            <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
-            <Text style={styles.tabelaHeaderTexto}>DATA</Text>
-            <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
-            <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
+      <View style={styles.dashboardSection}>
+        <View style={styles.sectionHeading}>
+          <View>
+            <Text style={styles.sectionTitle}>Minha escala deste mês</Text>
+            <Text style={styles.sectionCaption}>Suas próximas designações</Text>
           </View>
-            {escalasFiltradas.map((item, index) => {
-            const dataObj = item.data;
-            const mes = dataObj.toLocaleDateString("pt-BR", { month: "long" });
-            const dia = dataObj.getDate();
-            const diaSemana = dataObj.toLocaleDateString("pt-BR", { weekday: "long" }); // obtém o dia da semana
-            return (
-              <View key={index} style={styles.tabelaLinha}>
-                <Text style={styles.tabelaTexto}>{diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}</Text>
-                <Text style={styles.tabelaTexto}>{dia}</Text>
-                <Text style={styles.tabelaTexto}>{mes.charAt(0).toUpperCase() + mes.slice(1)}</Text>
-                <Text style={styles.tabelaTexto}>{item.ministerio}</Text>
-              </View>
-            );
-          })}
         </View>
+        <TabelaEscalas
+          escalas={escalasFiltradas}
+          mostrarPessoa={false}
+          mensagemVazia="Nenhuma escala sua encontrada neste mês."
+        />
+      </View>
 
-        {/* ESCALA GERAL DO MÊS + BOTÃO */}
-        <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
-          <Text style={styles.escalaTexto}>Escala Geral do Mês:</Text>
-          <MaterialIcons name="add-circle" size={24} color={cores.IconesTema} style={{ marginLeft: 8 }} onPress={() => setMostrarCalendario(true)} />
-        </View>
-        <View style={styles.tabela}>
-          <View style={styles.tabelaLinhaHeader}>
-            <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
-            <Text style={styles.tabelaHeaderTexto}>DATA</Text>
-            <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
-            <Text style={styles.tabelaHeaderTexto}>NOME</Text>
+      <View style={styles.dashboardSection}>
+        <View style={styles.sectionHeading}>
+          <View style={styles.sectionHeadingText}>
+            <Text style={styles.sectionTitle}>Escala geral do mês</Text>
+            <Text style={styles.sectionCaption}>Programação da igreja</Text>
           </View>
-          {escalasGeralFiltradas.length === 0 && (
-            <Text style={{ padding: 8, textAlign: "center", color: cores.TextoSecundario }}>Nenhuma escala encontrada.</Text>
-          )}
-          {escalasGeralFiltradas.map((item, index) => {
-            const dataObj = item.data;
-            const mes = dataObj.toLocaleDateString("pt-BR", { month: "long" });
-            const dia = dataObj.getDate();
-            const diaSemana = dataObj.toLocaleDateString("pt-BR", { weekday: "long" });
-            return (
-              <TouchableOpacity
-                key={index}
-                style={styles.tabelaLinha}
-                onPress={() => {
-                  setEscalaSelecionada(item);
-                  setEditarData(item.data.toLocaleDateString("pt-BR"));
-                  setEditarMinisterio(item.ministerio);
-                  setUsuarioSelecionado(usuarios.find(u => String(u.id) === String(item.pessoa_id)));
-                  setBuscaUsuario(item.pessoa_nome);
-                  setModalEditarVisible(true);
-                }}
-              >
-                <Text style={styles.tabelaTexto}>{diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}</Text>
-                <Text style={styles.tabelaTexto}>{dia}</Text>
-                <Text style={styles.tabelaTexto}>{mes.charAt(0).toUpperCase() + mes.slice(1)}</Text>
-                <Text style={styles.tabelaTexto}>{item.pessoa_nome}</Text>
-              </TouchableOpacity>
-            );
-          })}
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => setMostrarCalendario(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Adicionar escala"
+          >
+            <MaterialCommunityIcons name="plus-circle-outline" size={24} color={cores.IconesTema} />
+          </TouchableOpacity>
         </View>
-        {/* ESCALA GERAL DO PRÓXIMO MÊS */}
-        {escalasGeralProximoMes.length > 0 && (
-          <>
-            <View style={{ flexDirection: "row", alignItems: "center", marginLeft: 15, marginTop: 20 }}>
-              <Text style={styles.escalaTexto}>Escala Geral do Próximo Mês:</Text>
+        <TabelaEscalas
+          escalas={escalasGeralFiltradas}
+          mensagemVazia="Nenhuma escala encontrada."
+          onPressEscala={abrirEdicaoEscala}
+        />
+      </View>
+
+      {escalasGeralProximoMes.length > 0 && (
+        <View style={styles.dashboardSection}>
+          <View style={styles.sectionHeading}>
+            <View>
+              <Text style={styles.sectionTitle}>Escala geral do próximo mês</Text>
+              <Text style={styles.sectionCaption}>Programação da igreja</Text>
             </View>
-            <View style={styles.tabela}>
-              <View style={styles.tabelaLinhaHeader}>
-                <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
-                <Text style={styles.tabelaHeaderTexto}>DATA</Text>
-                <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
-                <Text style={styles.tabelaHeaderTexto}>NOME</Text>
-              </View>
-              {escalasGeralProximoMes.map((item, index) => {
-                const dataObj = item.data;
-                const mes = dataObj.toLocaleDateString("pt-BR", { month: "long" });
-                const dia = dataObj.getDate();
-                const diaSemana = dataObj.toLocaleDateString("pt-BR", { weekday: "long" });
-                return (
-                  <TouchableOpacity
-                    key={index}
-                    style={styles.tabelaLinha}
-                    onPress={() => {
-                      setEscalaSelecionada(item);
-                      setEditarData(item.data.toLocaleDateString("pt-BR"));
-                      setEditarMinisterio(item.ministerio);
-                      setUsuarioSelecionado(usuarios.find(u => String(u.id) === String(item.pessoa_id)));
-                      setBuscaUsuario(item.pessoa_nome);
-                      setModalEditarVisible(true);
-                    }}
-                  >
-                    <Text style={styles.tabelaTexto}>{diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}</Text>
-                    <Text style={styles.tabelaTexto}>{dia}</Text>
-                    <Text style={styles.tabelaTexto}>{mes.charAt(0).toUpperCase() + mes.slice(1)}</Text>
-                    <Text style={styles.tabelaTexto}>{item.pessoa_nome}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </>
-        )}
+          </View>
+          <TabelaEscalas
+            escalas={escalasGeralProximoMesFiltradas}
+            mensagemVazia="Nenhuma escala encontrada."
+            onPressEscala={abrirEdicaoEscala}
+          />
+        </View>
+      )}
       </ScrollView>
 
       {/* MODAL CRIAR */}
       {modalCriarVisible && (
         <View style={styles.modalOverlay}>
+          <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <View style={styles.modalContent}>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 10, color: cores.Titulo }}>Adicionar Escala</Text>
+            <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <Text style={styles.modalTitle}>Adicionar escala</Text>
+            <Text style={styles.modalSubtitle}>Informe a data e escolha a pessoa escalada.</Text>
             <Text style={{ color: cores.Texto }}>Data (dd/mm/aaaa):</Text>
             <TextInput
               value={novaData}
@@ -550,10 +476,10 @@ export default function InicioAdm({ navigation, route }) {
             )}
             <View style={{ flexDirection:"row", justifyContent:"space-between", marginTop:15 }}>
               <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: "#999" }]}
+                style={[styles.modalButton, styles.modalButtonSecondary]}
                 onPress={() => setModalCriarVisible(false)}
               >
-                <Text style={styles.modalButtonText}>Cancelar</Text>
+                <Text style={styles.modalButtonTextSecondary}>Cancelar</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -563,15 +489,20 @@ export default function InicioAdm({ navigation, route }) {
                 <Text style={styles.modalButtonText}>Salvar</Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
+          </KeyboardAvoidingView>
         </View>
       )}
 
       {/* MODAL EDITAR/APAGAR */}
       {modalEditarVisible && (
         <View style={styles.modalOverlay}>
+          <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <View style={styles.modalContent}>
-            <Text style={{ fontSize:16, fontWeight:"bold", marginBottom:10, color: cores.Titulo }}>Editar/Apagar Escala</Text>
+            <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            <Text style={styles.modalTitle}>Editar escala</Text>
+            <Text style={styles.modalSubtitle}>Revise os dados antes de salvar ou apagar.</Text>
             <Text style={{ color: cores.Texto }}>Data (dd/mm/aaaa):</Text>
             <TextInput
               value={editarData}
@@ -608,7 +539,7 @@ export default function InicioAdm({ navigation, route }) {
             <TextInput value={editarMinisterio} onChangeText={setEditarMinisterio} placeholder="Ex: Ministério X" style={styles.modalInput}/>
             <View style={{ flexDirection:"row", justifyContent:"space-between", marginTop:15 }}>
               <TouchableOpacity
-                style={[styles.modalButton, { backgroundColor: "#a32e2e" }]}
+                style={[styles.modalButton, { backgroundColor: cores.ModalErro }]}
                 onPress={deletarEscala}
               >
                 <Text style={styles.modalButtonText}>Apagar</Text>
@@ -627,7 +558,9 @@ export default function InicioAdm({ navigation, route }) {
             >
               <Text style={{ color: cores.TextoSecundario }}>Cancelar</Text>
             </TouchableOpacity>
+            </ScrollView>
           </View>
+          </KeyboardAvoidingView>
         </View>
       )}
 
@@ -638,13 +571,14 @@ export default function InicioAdm({ navigation, route }) {
               display="calendar"
               themeVariant={escuro ? "dark" : "light"}
               minimumDate={new Date()}
-              onChange={onChangeCalendario}
+              onValueChange={onValueCalendario}
+              onDismiss={() => setMostrarCalendario(false)}
             />
       )}
 
 
       <AdmInferior navigation={navigation} route={{ params: { user } }} />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -652,7 +586,10 @@ function estilosInicioAdm(cores) {
   return {
   container: {
     flex: 1,
-    backgroundColor: cores.FundoDeTela
+    backgroundColor: cores.FundoDeTela,
+  },
+  dashboardContent: {
+    paddingBottom: 16,
   },
   topo: {
     backgroundColor: cores.Barras,
@@ -660,9 +597,10 @@ function estilosInicioAdm(cores) {
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 10,
-    height: 100,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    minHeight: 88,
+    paddingVertical: 12,
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
   },
   logo: {
     width: 50,
@@ -692,76 +630,38 @@ function estilosInicioAdm(cores) {
     paddingHorizontal: 20,
     marginTop: 20,
   },
-  card: {
-    backgroundColor: cores.Barras,
-    borderRadius: 20,
-    paddingVertical: 20,
-    paddingHorizontal: 25,
+  dashboardSection: {
+    marginHorizontal: 16,
+    marginTop: 20,
+  },
+  sectionHeading: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 6,
+    marginBottom: 10,
   },
-  cardItem: {
-    alignItems: "center",
-    justifyContent: "center",
-    flex: 1, // divide bem o espaço entre os itens
+  sectionHeadingText: {
+    flex: 1,
+    minWidth: 0,
   },
-  cardItemText: {
-    marginTop: 8,
-    alignItems: "center",
+  sectionTitle: {
+    color: cores.Titulo,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: "800",
   },
-  cardTitle: {
-    color: cores.IconesPadrao,
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  cardDate: {
-    color: cores.IconesPadrao,
-    fontSize: 15,
-    fontWeight: "bold",
+  sectionCaption: {
+    color: cores.TextoSecundario,
+    fontSize: 11,
+    lineHeight: 15,
     marginTop: 2,
   },
-  escalaTexto: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: cores.Texto,
-  },
-  tabela: {
-    marginTop: 10,
-    marginHorizontal: 10,
-    borderRadius: 8,
-    overflow: "hidden",
-    backgroundColor: cores.FundoTabela,
-  },
-  tabelaLinhaHeader: {
-    flexDirection: "row",
-    backgroundColor: cores.BotaoPadrao,
-    padding: 8,
-  },
-  tabelaLinha: {
-    flexDirection: "row",
-    backgroundColor: cores.FundoTabela,
-    padding: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: cores.ListasBordas,
-  },
-  tabelaHeaderTexto: {
-    flex: 1,
-    fontWeight: "bold",
-    color: cores.IconesPadrao,
-    textAlign: "center",
-    fontSize: 12,
-  },
-  tabelaTexto: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 12,
-    color: cores.Titulo,
+  addButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 4,
   },
   modalOverlay: {
     position: "absolute",
@@ -769,35 +669,73 @@ function estilosInicioAdm(cores) {
     left: 0,
     right: 0,
     bottom: 0,
+    zIndex: 20,
+    elevation: 20,
     backgroundColor: cores.ModalFundo,
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    padding: 18,
   },
   modalContent: {
     backgroundColor: cores.ModalContainer,
-    padding: 20,
-    borderRadius: 10,
+    padding: 22,
+    borderRadius: 22,
     width: "100%",
+    maxWidth: 520,
+    maxHeight: "100%",
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
+  },
+  modalKeyboard: {
+    width: "100%",
+    maxHeight: "92%",
+    justifyContent: "center",
+  },
+  modalScroll: {
+    paddingBottom: 2,
+  },
+  modalTitle: {
+    color: cores.Titulo,
+    fontSize: 21,
+    fontWeight: "700",
+  },
+  modalSubtitle: {
+    color: cores.TextoSecundario,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 5,
+    marginBottom: 16,
   },
   modalInput: {
     borderWidth: 1,
     borderColor: cores.InputBorda,
-    borderRadius: 5,
-    padding: 8,
-    marginBottom: 10,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 48,
+    marginBottom: 12,
     backgroundColor: cores.FundoInput,
     color: cores.InputTexto,
   },
   modalButton: {
   flex: 1,
-  paddingVertical: 10,
-  borderRadius: 5,
+  minHeight: 48,
+  paddingVertical: 12,
+  borderRadius: 12,
   marginHorizontal: 5,
   alignItems: "center",
+  justifyContent: "center",
   },
   modalButtonText: {
     color: cores.BotaoTexto,
+    fontWeight: "bold",
+  },
+  modalButtonSecondary: {
+    backgroundColor: cores.FundoInput,
+    borderWidth: 1,
+    borderColor: cores.InputBorda,
+  },
+  modalButtonTextSecondary: {
+    color: cores.Titulo,
     fontWeight: "bold",
   },
 

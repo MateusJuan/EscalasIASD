@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Text, View, Image} from 'react-native';
+import { Text, View, Image, ActivityIndicator} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCores, useEstilos } from './estilos/cores';
 
@@ -52,6 +52,7 @@ export default function CarregandoApp({ navigation }) {
         resizeMode="contain"
       />
       <Text style={styles.text}>Sistema de Escalas</Text>
+      <ActivityIndicator size="small" color={cores.BotaoPadrao} style={styles.indicador} />
       <StatusBar style="auto" />
     </View>
   );
@@ -66,14 +67,19 @@ function estilosCarregando(cores) {
       justifyContent: 'center',
     },
     image: {
-      width: 200,
-      height: 200,
-      marginBottom: 20,
-      borderRadius: 20,
+      width: 148,
+      height: 148,
+      marginBottom: 22,
+      borderRadius: 18,
+      backgroundColor: cores.FundoCard,
     },
     text: {
-      fontSize: 18,
-      color: cores.TextoPrincipal,
+      fontSize: 20,
+      fontWeight: '700',
+      color: cores.Titulo,
+    },
+    indicador: {
+      marginTop: 18,
     },
   };
 }

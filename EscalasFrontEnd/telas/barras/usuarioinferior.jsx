@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usuarioEscaladoHoje } from "../utils/escaladoHoje";
 import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos } from "../estilos/cores";
@@ -8,6 +9,7 @@ import { useCores, useEstilos } from "../estilos/cores";
 export default function UsuarioInferior({ navigation, route }) {
   const cores = useCores();
   const styles = useEstilos(estilosBarra);
+  const insets = useSafeAreaInsets();
   const user = route?.params?.user;
   const [mostrarPrograma, setMostrarPrograma] = useState(false);
   useRealtimeEvents({
@@ -27,12 +29,12 @@ export default function UsuarioInferior({ navigation, route }) {
   }, []);
 
   return (
-    <View style={styles.footer}>
+    <View style={[styles.footer, { paddingBottom: insets.bottom, height: 68 + insets.bottom }]}>
       <TouchableOpacity
         style={styles.footerItem}
         onPress={() => navigation.navigate("InicioUsuario")}
       >
-        <MaterialIcons name="home" size={24} color={cores.IconesPadrao} />
+        <MaterialCommunityIcons name="home-outline" size={24} color={cores.IconesPadrao} />
         <Text style={styles.footerText}>Início</Text>
       </TouchableOpacity>
 
@@ -41,10 +43,7 @@ export default function UsuarioInferior({ navigation, route }) {
           style={styles.footerItem}
           onPress={() => navigation.navigate("ProgramaCulto", { user })}
         >
-          <View style={styles.iconWrapper}>
-            <MaterialIcons name="list" size={28} color={cores.IconesPadrao} />
-            <View style={styles.badge} />
-          </View>
+          <MaterialCommunityIcons name="playlist-music-outline" size={26} color={cores.IconesPadrao} />
           <Text style={styles.footerText}>Programa do Culto</Text>
         </TouchableOpacity>
       )}
@@ -53,7 +52,7 @@ export default function UsuarioInferior({ navigation, route }) {
         style={styles.footerItem}
         onPress={() => navigation.navigate("AgendaMensalUsuario")}
       >
-        <MaterialIcons name="calendar-month" size={24} color={cores.IconesPadrao} />
+        <MaterialCommunityIcons name="calendar-month-outline" size={24} color={cores.IconesPadrao} />
         <Text style={styles.footerText}>Escalas do Mês</Text>
       </TouchableOpacity>
 
@@ -61,7 +60,7 @@ export default function UsuarioInferior({ navigation, route }) {
         style={styles.footerItem}
         onPress={() => navigation.navigate("Perfil")}
       >
-        <MaterialIcons name="person" size={24} color={cores.IconesPadrao} />
+        <MaterialCommunityIcons name="account-circle-outline" size={24} color={cores.IconesPadrao} />
         <Text style={styles.footerText}>Perfil</Text>
       </TouchableOpacity>
     </View>
@@ -71,38 +70,32 @@ export default function UsuarioInferior({ navigation, route }) {
 function estilosBarra(cores) {
   return {
     footer: {
-      position: "absolute",
-      bottom: 0,
-      left: 0,
-      right: 0,
-      height: 70,
+      width: "100%",
       backgroundColor: cores.Barras,
       flexDirection: "row",
-      justifyContent: "space-around",
+      justifyContent: "space-evenly",
       alignItems: "center",
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
+      paddingTop: 7,
+      paddingHorizontal: 4,
+      overflow: "hidden",
     },
     footerItem: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 52,
       alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 2,
     },
     footerText: {
       color: cores.IconesPadrao,
-      fontSize: 12,
-    },
-    iconWrapper: {
-      position: "relative",
-    },
-    badge: {
-      position: "absolute",
-      top: -4,
-      right: -4,
-      width: 10,
-      height: 10,
-      borderRadius: 5,
-      backgroundColor: "#30ff3aff",
-      borderWidth: 1,
-      borderColor: cores.Barras,
+      fontSize: 10,
+      lineHeight: 13,
+      textAlign: "center",
+      marginTop: 2,
+      flexShrink: 1,
     },
   };
 }

@@ -12,7 +12,7 @@ import {
   Platform,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import AdmInferior from "../barras/adminferior";
@@ -217,17 +217,19 @@ export default function ProgramaCultoAdm({ navigation, route }) {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <ScrollView style={styles.conteudoScroll} contentContainerStyle={styles.conteudo} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
         <Text style={styles.titulo}>Programação dos Cultos</Text>
         <TouchableOpacity
+          style={styles.botaoAdicionar}
           onPress={() => {
             setNovoData(new Date());
             setNovoTipo("");
             setModalNovo(true);
           }}
         >
-          <MaterialIcons name="add-circle" size={28} color={cores.IconesTema} />
+          <MaterialCommunityIcons name="plus-circle-outline" size={28} color={cores.IconesTema} />
         </TouchableOpacity>
       </View>
 
@@ -241,7 +243,7 @@ export default function ProgramaCultoAdm({ navigation, route }) {
         <View style={styles.tabela}>
           <View style={styles.tabelaHeader}>
             <Text style={styles.headerText}>DATA</Text>
-            <Text style={styles.headerText}>TIPO</Text>
+            <Text style={styles.headerText}>TIPO DO CULTO</Text>
           </View>
           {programas.length === 0 ? (
             <Text style={styles.vazio}>Nenhum programa cadastrado.</Text>
@@ -259,10 +261,13 @@ export default function ProgramaCultoAdm({ navigation, route }) {
           )}
         </View>
       )}
+      </ScrollView>
 
-      <Modal visible={modalNovo} animationType="slide" transparent>
+      <Modal visible={modalNovo} animationType="fade" transparent statusBarTranslucent onRequestClose={() => setModalNovo(false)}>
         <View style={styles.modalFundo}>
+          <KeyboardAvoidingView style={styles.modalKeyboard} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <View style={styles.modalBox}>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={styles.modalTitulo}>Novo programa</Text>
             <Text style={styles.label}>Data</Text>
             <TouchableOpacity
@@ -277,11 +282,11 @@ export default function ProgramaCultoAdm({ navigation, route }) {
                 mode="date"
                 display="default"
                 themeVariant={escuro ? "dark" : "light"}
-                onChange={(event, date) => {
+                onValueChange={(_event, date) => {
                   setMostrarCalendario(Platform.OS === "ios");
-                  if (event.type === "dismissed") return;
                   if (date) setNovoData(date);
                 }}
+                onDismiss={() => setMostrarCalendario(false)}
               />
             )}
             <Text style={styles.label}>Tipo do culto</Text>
@@ -309,16 +314,18 @@ export default function ProgramaCultoAdm({ navigation, route }) {
                 </Text>
               </TouchableOpacity>
             </View>
+            </ScrollView>
           </View>
+          </KeyboardAvoidingView>
         </View>
       </Modal>
 
-      <Modal visible={modalVisible} animationType="slide">
+      <Modal visible={modalVisible} animationType="slide" onRequestClose={() => setModalVisible(false)}>
         {programa && (
           <SafeAreaView style={styles.modalContainer}>
             <KeyboardAvoidingView
               style={{ flex: 1 }}
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
             >
               <Text style={styles.modalTitulo}>
                 {programa.tipo} — {formatarData(programa.data)}
@@ -357,7 +364,7 @@ export default function ProgramaCultoAdm({ navigation, route }) {
                           }
                         />
                         <TouchableOpacity onPress={() => removerParte(parte.id)}>
-                          <MaterialIcons name="delete" size={22} color="#a32e2e" />
+                          <MaterialCommunityIcons name="delete-outline" size={22} color={cores.ModalErro} />
                         </TouchableOpacity>
                       </View>
                       <TextInput
@@ -430,7 +437,7 @@ export default function ProgramaCultoAdm({ navigation, route }) {
                           }
                         />
                         <TouchableOpacity onPress={() => removerParte(parte.id)}>
-                          <MaterialIcons name="delete" size={22} color="#a32e2e" />
+                          <MaterialCommunityIcons name="delete-outline" size={22} color={cores.ModalErro} />
                         </TouchableOpacity>
                       </View>
                       <TextInput
@@ -480,17 +487,29 @@ function estilosProgramaCultoAdm(cores) {
   container: {
     flex: 1,
     backgroundColor: cores.FundoDeTela,
-    padding: 15,
-    paddingBottom: 80,
+  },
+  conteudoScroll: {
+    flex: 1,
+  },
+  conteudo: {
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 18,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
+    marginBottom: 10,
+  },
+  botaoAdicionar: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
   titulo: {
-    fontSize: 18,
+    fontSize: 21,
     fontWeight: "bold",
     color: cores.Titulo,
   },
@@ -501,23 +520,30 @@ function estilosProgramaCultoAdm(cores) {
   },
   tabela: {
     backgroundColor: cores.FundoTabela,
-    borderRadius: 8,
+    borderRadius: 14,
     overflow: "hidden",
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
   },
   tabelaHeader: {
     flexDirection: "row",
-    backgroundColor: cores.BotaoPadrao,
-    padding: 10,
+    backgroundColor: cores.Barras,
+    paddingVertical: 11,
+    paddingHorizontal: 10,
   },
   headerText: {
     flex: 1,
-    color: cores.IconesPadrao,
-    fontWeight: "bold",
+    fontWeight: "700",
+    fontSize: 12,
     textAlign: "center",
+    color: cores.IconesPadrao,
   },
   tabelaLinha: {
     flexDirection: "row",
-    padding: 10,
+    alignItems: "center",
+    minHeight: 52,
+    paddingVertical: 9,
+    paddingHorizontal: 10,
     borderBottomWidth: 1,
     borderBottomColor: cores.ListasBordas,
   },
@@ -525,6 +551,8 @@ function estilosProgramaCultoAdm(cores) {
     flex: 1,
     textAlign: "center",
     color: cores.Titulo,
+    fontSize: 14,
+    paddingHorizontal: 8,
   },
   vazio: {
     textAlign: "center",
@@ -535,12 +563,23 @@ function estilosProgramaCultoAdm(cores) {
     flex: 1,
     backgroundColor: cores.ModalFundo,
     justifyContent: "center",
-    padding: 20,
+    alignItems: "center",
+    padding: 24,
+  },
+  modalKeyboard: {
+    width: "100%",
+    maxWidth: 480,
+    maxHeight: "90%",
+    justifyContent: "center",
   },
   modalBox: {
+    width: "100%",
     backgroundColor: cores.ModalContainer,
-    borderRadius: 12,
-    padding: 20,
+    borderRadius: 22,
+    padding: 22,
+    maxHeight: "100%",
+    borderWidth: 1,
+    borderColor: cores.ListasBordas,
   },
   modalContainer: {
     flex: 1,
@@ -548,9 +587,9 @@ function estilosProgramaCultoAdm(cores) {
     backgroundColor: cores.FundoDeTela,
   },
   modalTitulo: {
-    fontSize: 18,
-    fontWeight: "bold",
-    marginBottom: 15,
+    fontSize: 21,
+    fontWeight: "700",
+    marginBottom: 18,
     color: cores.Titulo,
   },
   label: {
@@ -572,6 +611,9 @@ function estilosProgramaCultoAdm(cores) {
   linkAdd: {
     color: cores.IconesTema,
     fontWeight: "700",
+    minHeight: 44,
+    textAlignVertical: "center",
+    paddingHorizontal: 6,
   },
   parteBox: {
     marginBottom: 12,
@@ -588,23 +630,27 @@ function estilosProgramaCultoAdm(cores) {
   input: {
     borderWidth: 1,
     borderColor: cores.InputBorda,
-    borderRadius: 5,
-    padding: 8,
+    minHeight: 48,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     backgroundColor: cores.FundoInput,
     color: cores.InputTexto,
     marginBottom: 4,
   },
   modalBotoes: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
     gap: 10,
-    marginTop: 12,
+    marginTop: 18,
   },
   botao: {
     backgroundColor: cores.Barras,
+    minHeight: 50,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: 12,
+    justifyContent: "center",
   },
   botaoSecundario: {
     backgroundColor: cores.FundoTabela,
@@ -620,15 +666,17 @@ function estilosProgramaCultoAdm(cores) {
   },
   botaoFechar: {
     backgroundColor: cores.Barras,
+    minHeight: 48,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 12,
     marginTop: 8,
     alignItems: "center",
   },
   botaoPerigo: {
-    backgroundColor: "#a32e2e",
+    backgroundColor: cores.ModalErro,
+    minHeight: 48,
     padding: 12,
-    borderRadius: 8,
+    borderRadius: 12,
     marginTop: 8,
     alignItems: "center",
   },

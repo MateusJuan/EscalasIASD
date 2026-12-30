@@ -1,5 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Appearance, StyleSheet, useColorScheme } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+const CHAVE_PREFERENCIA_TEMA = "preferenciaTemaEscalasIASD";
+const PREFERENCIAS_TEMA = ["claro", "escuro", "sistema"];
 
 export const temaClaro = {
   FundoDeTela: "#f4f5f2",
@@ -61,13 +65,30 @@ const TemaContext = createContext({
   cores: temaClaro,
   escuro: false,
   scheme: "light",
+  preferenciaTema: "sistema",
+  setTemaPreferido: async () => {},
 });
 
 export function TemaProvider({ children }) {
   const schemeHook = useColorScheme();
+  const [preferenciaTema, setPreferenciaTema] = useState("sistema");
   const [schemeManual, setSchemeManual] = useState(
     Appearance.getColorScheme() === "dark" ? "dark" : "light"
   );
+
+  useEffect(() => {
+    let ativo = true;
+    AsyncStorage.getItem(CHAVE_PREFERENCIA_TEMA)
+      .then((preferencia) => {
+        if (ativo && PREFERENCIAS_TEMA.includes(preferencia)) {
+          setPreferenciaTema(preferencia);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   useEffect(() => {
     const sub = Appearance.addChangeListener(({ colorScheme }) => {
@@ -76,10 +97,25 @@ export function TemaProvider({ children }) {
     return () => sub.remove();
   }, []);
 
-  const scheme = (schemeHook || schemeManual) === "dark" ? "dark" : "light";
+  const schemeSistema = (schemeHook || schemeManual) === "dark" ? "dark" : "light";
+  const scheme = preferenciaTema === "escuro"
+    ? "dark"
+    : preferenciaTema === "claro"
+      ? "light"
+      : schemeSistema;
   const escuro = scheme === "dark";
   const cores = useMemo(() => obterCores(scheme), [scheme]);
-  const value = useMemo(() => ({ cores, escuro, scheme }), [cores, escuro, scheme]);
+  const setTemaPreferido = useCallback(async (preferencia) => {
+    if (!PREFERENCIAS_TEMA.includes(preferencia)) return;
+    setPreferenciaTema(preferencia);
+    try {
+      await AsyncStorage.setItem(CHAVE_PREFERENCIA_TEMA, preferencia);
+    } catch {}
+  }, []);
+  const value = useMemo(
+    () => ({ cores, escuro, scheme, preferenciaTema, setTemaPreferido }),
+    [cores, escuro, scheme, preferenciaTema, setTemaPreferido]
+  );
   return <TemaContext.Provider value={value}>{children}</TemaContext.Provider>;
 }
 

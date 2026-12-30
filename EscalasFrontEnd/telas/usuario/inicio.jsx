@@ -6,13 +6,16 @@ import {
   Image,
   ScrollView,
   ActivityIndicator,
-  Modal,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import UsuarioInferior from "../barras/usuarioinferior";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useRealtimeEvents } from "../utils/realtime";
 import { useCores, useEstilos } from "../estilos/cores";
+import { SafeAreaView } from "react-native-safe-area-context";
+import ModalFeedback from "../componentes/ModalFeedback";
+import CartaoProximaEscala from "../componentes/CartaoProximaEscala";
+import TabelaEscalas from "../componentes/TabelaEscalas";
 
 // Função para criar datas de forma segura
 function parseDataSeguro(dataStr) {
@@ -114,21 +117,22 @@ export default function InicioUsuario({ navigation, route }) {
 
   if (!user || !user.id) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top"]}>
         <Text style={{ marginTop: 50, textAlign: "center", color: cores.Texto }}>
           Usuário não encontrado. Por favor, faça login novamente.
         </Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   if (escalas === null) {
     return (
-      <View
+      <SafeAreaView
         style={[styles.container, { justifyContent: "center", alignItems: "center" }]}
+        edges={["top"]}
       >
         <ActivityIndicator size="large" color={cores.BotaoPadrao} />
-      </View>
+      </SafeAreaView>
     );
   }
 
@@ -178,7 +182,7 @@ export default function InicioUsuario({ navigation, route }) {
   escalasUsuarioProximoMesFiltradas.sort((a, b) => a.data.getDate() - b.data.getDate());
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       {/* TOPO */}
       <View style={styles.topo}>
         <Image
@@ -186,9 +190,9 @@ export default function InicioUsuario({ navigation, route }) {
           style={styles.logo}
         />
         <View style={styles.searchContainer}>
-          <MaterialIcons
-            name="search"
-            size={16}
+          <MaterialCommunityIcons
+            name="magnify"
+            size={19}
             color={cores.Icones}
             style={styles.searchIcon}
           />
@@ -202,131 +206,50 @@ export default function InicioUsuario({ navigation, route }) {
         </View>
       </View>
 
+      <ScrollView
+        style={styles.dashboardScroll}
+        contentContainerStyle={styles.dashboardContent}
+        showsVerticalScrollIndicator={false}
+      >
       {/* PRÓXIMA ESCALA */}
       <View style={styles.cardContainer}>
-        <View style={styles.card}>
-          <View style={styles.cardItem}>
-            <MaterialIcons name="calendar-today" size={24} color={cores.IconesPadrao}/>
-            <View style={styles.cardItemText}>
-              <Text style={styles.cardTitle}>Dia da Semana</Text>
-              <Text style={styles.cardDate}>
-                {proxima ? proxima.data.toLocaleDateString("pt-BR", { weekday: "long" }).charAt(0).toUpperCase() + proxima.data.toLocaleDateString("pt-BR", { weekday: "long" }).slice(1) : "-"}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.cardItem}>
-            <MaterialIcons name="calendar-month" size={24} color={cores.IconesPadrao}/>
-            <View style={styles.cardItemText}>
-              <Text style={styles.cardTitle}>Data</Text>
-              <Text style={styles.cardDate}>
-                {proxima ? proxima.data.toLocaleDateString("pt-BR") : "-"}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.cardItem}>
-            <MaterialIcons name="church" size={24} color={cores.IconesPadrao}/>
-            <View style={styles.cardItemText}>
-              <Text style={styles.cardTitle}>Ministério</Text>
-              <Text style={styles.cardDate}>{proxima ? proxima.ministerio : "-"}</Text>
-            </View>
-          </View>
-        </View>
+        <CartaoProximaEscala escala={proxima} />
       </View>
 
-      {/* MINHA ESCALA MENSAL */}
-      <Text style={styles.escalaTexto}>Minha Escala Mensal:</Text>
-      <View style={styles.tabela}>
-        <View style={styles.tabelaLinhaHeader}>
-            <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
-            <Text style={styles.tabelaHeaderTexto}>DATA</Text>
-            <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
-            <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
+      <View style={styles.dashboardSection}>
+        <View style={styles.sectionHeading}>
+          <View>
+            <Text style={styles.sectionTitle}>Minha escala deste mês</Text>
+            <Text style={styles.sectionCaption}>Suas próximas designações</Text>
+          </View>
         </View>
-        <ScrollView style={{ maxHeight: 200 }}>
-          {escalasFiltradas.length === 0 && (
-            <Text style={{ padding: 8, textAlign: "center", color: cores.TextoSecundario }}>
-              Nenhuma escala encontrada.
-            </Text>
-          )}
-          {escalasFiltradas.map((item, index) => {
-            const dataObj = item.data;
-            const dia = dataObj.getDate();
-            const mes = dataObj.toLocaleDateString("pt-BR", { month: "long" });
-
-            const diasSemana = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-            const diaSemana = diasSemana[dataObj.getDay()];
-
-            return (
-              <View key={index} style={styles.tabelaLinha}>
-                <Text style={styles.tabelaTexto}>{diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}</Text>
-                <Text style={styles.tabelaTexto}>{dia}</Text>
-                <Text style={styles.tabelaTexto}>{mes.charAt(0).toUpperCase() + mes.slice(1)}</Text>
-                <Text style={styles.tabelaTexto}>{item.ministerio}</Text>
-              </View>
-            );
-          })}
-        </ScrollView>
+        <TabelaEscalas
+          escalas={escalasFiltradas}
+          mostrarPessoa={false}
+          mensagemVazia="Nenhuma escala sua encontrada neste mês."
+        />
       </View>
-      {/* MINHA ESCALA DO PRÓXIMO MÊS */}
-      <Text style={styles.escalaTexto}>Minha Escala do Próximo Mês:</Text>
-      <View style={styles.tabela}>
-        <View style={styles.tabelaLinhaHeader}>
-          <Text style={styles.tabelaHeaderTexto}>DIA DA SEMANA</Text>
-          <Text style={styles.tabelaHeaderTexto}>DATA</Text>
-          <Text style={styles.tabelaHeaderTexto}>MÊS</Text>
-          <Text style={styles.tabelaHeaderTexto}>MINISTÉRIO</Text>
+
+      <View style={styles.dashboardSection}>
+        <View style={styles.sectionHeading}>
+          <View>
+            <Text style={styles.sectionTitle}>Minha escala do próximo mês</Text>
+            <Text style={styles.sectionCaption}>Suas próximas designações</Text>
+          </View>
         </View>
-        <ScrollView style={{ maxHeight: 200 }}>
-          {escalasUsuarioProximoMesFiltradas.length === 0 && (
-            <Text style={{ padding: 8, textAlign: "center", color: cores.TextoSecundario }}>
-              Nenhuma escala encontrada.
-            </Text>
-          )}
-          {escalasUsuarioProximoMesFiltradas.map((item, index) => {
-            const dataObj = item.data;
-            const dia = dataObj.getDate();
-            const mes = dataObj.toLocaleDateString("pt-BR", { month: "long" });
-
-            const diasSemana = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
-            const diaSemana = diasSemana[dataObj.getDay()];
-
-            return (
-              <View key={index} style={styles.tabelaLinha}>
-                <Text style={styles.tabelaTexto}>
-                  {diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}
-                </Text>
-                <Text style={styles.tabelaTexto}>{dia}</Text>
-                <Text style={styles.tabelaTexto}>
-                  {mes.charAt(0).toUpperCase() + mes.slice(1)}
-                </Text>
-                <Text style={styles.tabelaTexto}>{item.ministerio}</Text>
-              </View>
-            );
-          })}
-        </ScrollView>
+        <TabelaEscalas
+          escalas={escalasUsuarioProximoMesFiltradas}
+          mostrarPessoa={false}
+          mensagemVazia="Nenhuma escala encontrada."
+        />
       </View>
+      </ScrollView>
       {/* RODAPÉ */}
       <UsuarioInferior navigation={navigation} />
 
-      {/* MODAIS DE ERRO E SUCESSO */}
-      <Modal transparent visible={modalSucesso} animationType="fade">
-        <View style={styles.modalBackground}>
-          <View style={[styles.modalContainer, { backgroundColor: "#4BB543" }]}>
-            <Text style={styles.modalTexto}>{mensagemModal}</Text>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal transparent visible={modalErro} animationType="fade">
-        <View style={styles.modalBackground}>
-          <View style={[styles.modalContainer, { backgroundColor: "#FF4C4C" }]}>
-            <Text style={styles.modalTexto}>{mensagemModal}</Text>
-          </View>
-        </View>
-      </Modal>
-    </View>
+      <ModalFeedback visible={modalSucesso} tipo="sucesso" mensagem={mensagemModal} />
+      <ModalFeedback visible={modalErro} mensagem={mensagemModal} />
+    </SafeAreaView>
   );
 }
 
@@ -336,15 +259,22 @@ function estilosInicio(cores) {
     flex: 1,
     backgroundColor: cores.FundoDeTela,
   },
+  dashboardScroll: {
+    flex: 1,
+  },
+  dashboardContent: {
+    paddingBottom: 22,
+  },
   topo: {
     backgroundColor: cores.Barras,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 10,
-    height: 100,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    minHeight: 88,
+    paddingVertical: 12,
+    borderBottomLeftRadius: 18,
+    borderBottomRightRadius: 18,
   },
   logo: {
     width: 50,
@@ -372,92 +302,29 @@ function estilosInicio(cores) {
   },
   cardContainer: {
     paddingHorizontal: 20,
-    marginTop: 20
+    marginTop: 14,
   },
-  card: {
-    backgroundColor: cores.Barras,
-    borderRadius: 20,
-    paddingVertical: 15,
-    paddingHorizontal: 25,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    borderWidth: 2,
-    borderColor: cores.Barras,
-  },
-  cardItem: {
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  cardItemText: {
-    marginTop: 5,
-    alignItems: "center"
-  },
-  cardTitle: {
-    color: cores.IconesPadrao,
-    fontSize: 10
-  },
-  cardDate: {
-    color: cores.IconesPadrao,
-    fontSize: 13,
-    fontWeight: "bold"
-  },
-  escalaTexto: {
+  dashboardSection: {
+    marginHorizontal: 16,
     marginTop: 20,
-    marginLeft: 15,
-    fontSize: 14,
-    fontWeight: "500",
-    color: cores.Texto,
   },
-  tabela: {
-    marginTop: 10,
-    marginHorizontal: 10,
-    borderRadius: 8,
-    overflow: "hidden",
-    backgroundColor: cores.FundoTabela,
-  },
-  tabelaLinhaHeader: {
+  sectionHeading: {
     flexDirection: "row",
-    backgroundColor: cores.Barras,
-    padding: 8,
-  },
-  tabelaLinha: {
-    flexDirection: "row",
-    backgroundColor: cores.FundoTabela,
-    padding: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: cores.ListasBordas,
-  },
-  tabelaHeaderTexto: {
-    flex: 1,
-    fontWeight: "bold",
-    color: cores.IconesPadrao,
-    textAlign: "center",
-    fontSize: 12,
-  },
-  tabelaTexto: {
-    flex: 1,
-    textAlign: "center",
-    fontSize: 12,
-    color: cores.Titulo,
-  },
-  modalBackground: {
-    flex: 1,
-    backgroundColor: cores.ModalFundo,
-    justifyContent: "center",
-    paddingHorizontal: 20,
-  },
-  modalContainer: {
-    backgroundColor: cores.ModalContainer,
-    borderRadius: 20,
-    padding: 20,
     alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
   },
-  modalTexto: {
+  sectionTitle: {
+    color: cores.Titulo,
     fontSize: 16,
-    fontWeight: "bold",
-    color: cores.IconesPadrao,
-    textAlign: "center",
+    lineHeight: 21,
+    fontWeight: "800",
+  },
+  sectionCaption: {
+    color: cores.TextoSecundario,
+    fontSize: 11,
+    lineHeight: 15,
+    marginTop: 2,
   },
   };
 }
